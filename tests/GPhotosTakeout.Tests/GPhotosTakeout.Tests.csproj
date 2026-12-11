@@ -17,6 +17,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Reuse the same pinned download and checksum verification as the Windows app in CI. -->
+    <Compile Include="..\..\src\GPhotosTakeout.App\Services\ExifToolInstaller.cs" Link="ExifToolInstaller.cs" />
     <ProjectReference Include="..\..\src\GPhotosTakeout.Core\GPhotosTakeout.Core.csproj" />
     <ProjectReference Include="..\..\src\GPhotosTakeout.Cli\GPhotosTakeout.Cli.csproj" />
   </ItemGroup>

@@ -51,7 +51,7 @@ public sealed class ExifToolPool : IAsyncDisposable
         {
             await writer.WriteAsync(filePath, meta, _timeout, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not (OperationCanceledException or InvalidDataException))
         {
             // Timeout/crash: swap in a fresh process so one bad file doesn't poison
             // the pool, then surface the error to the caller.

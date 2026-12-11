@@ -85,7 +85,7 @@ public sealed class ProcessingPipeline
                 new ParallelOptions { MaxDegreeOfParallelism = parallelism, CancellationToken = ct },
                 async (match, token) =>
                 {
-                    var key = match.Media.ArchiveId + "|" + match.Media.Path;
+                    var key = match.Media.EntryKey;
                     try
                     {
                         if (!options.DryRun && journal.IsDone(key))
@@ -98,7 +98,13 @@ public sealed class ProcessingPipeline
                             dedup, linker, albumManifest, exifPool, counters, options.DryRun, _logger, token).ConfigureAwait(false);
                         outcomes.Add(outcome);
 
-                        if (!options.DryRun) journal.MarkDone(key);
+                        if (outcome.Error is { } error)
+                        {
+                            Interlocked.Increment(ref counters.Errors);
+                            errors.Add($"{match.Media.FileName}: {error}");
+                            _logger.LogWarning("Metadata write failed for {File}: {Error}", match.Media.FileName, error);
+                        }
+                        else if (!options.DryRun) journal.MarkDone(key);
                     }
                     catch (OperationCanceledException)
                     {
@@ -261,7 +267,7 @@ public sealed class ProcessingPipeline
         // Extract to a per-entry temp file first so dedup can decide before we ever
         // touch the canonical destination (two copies can map to the same dest path).
         // The content hash is computed during extraction — no extra disk read.
-        var tempPath = dest + "." + StableToken(media.ArchiveId + "|" + media.Path) + ".part";
+        var tempPath = dest + "." + StableToken(media.EntryKey) + ".part";
 
         try
         {
@@ -301,11 +307,11 @@ public sealed class ProcessingPipeline
                     {
                         // The owner failed to materialize its file — salvage this copy
                         // instead of discarding it (avoids losing the only remaining one).
-                        var (salvageDest, salvageWrote) = await PlaceAndTagAsync(
-                            tempPath, dest, json, localDate, utcDate, offset, exifPool, counters, ct).ConfigureAwait(false);
+                        var salvaged = await PlaceAndTagAsync(
+                            outcome, tempPath, dest, json, localDate, utcDate, offset, exifPool, counters, ct).ConfigureAwait(false);
                         if (isAlbumCopy)
-                            MaterializeAlbumEntry(options, linker, albumManifest, media.Folder, media.FileName, salvageDest);
-                        return outcome with { DestinationPath = salvageDest, MetadataWritten = salvageWrote };
+                            MaterializeAlbumEntry(options, linker, albumManifest, media.Folder, media.FileName, salvaged.DestinationPath!);
+                        return salvaged;
                     }
 
                     Interlocked.Increment(ref counters.Duplicates);
@@ -326,10 +332,10 @@ public sealed class ProcessingPipeline
                 try
                 {
                     var finalDest = MoveUnique(tempPath, dest);
-                    bool wrote;
+                    FileOutcome tagged;
                     try
                     {
-                        wrote = await TagAsync(finalDest, json, localDate, utcDate, offset, exifPool, counters, ct)
+                        tagged = await TagAsync(outcome, finalDest, json, localDate, utcDate, offset, exifPool, counters, ct)
                             .ConfigureAwait(false);
                     }
                     finally
@@ -342,7 +348,7 @@ public sealed class ProcessingPipeline
                     // must be materialized here too — not only on the duplicate path.
                     if (isAlbumCopy)
                         MaterializeAlbumEntry(options, linker, albumManifest, media.Folder, media.FileName, finalDest);
-                    return outcome with { DestinationPath = finalDest, MetadataWritten = wrote };
+                    return tagged;
                 }
                 finally
                 {
@@ -351,11 +357,11 @@ public sealed class ProcessingPipeline
             }
 
             // KeepAll: no de-duplication, just place and tag every copy.
-            var (placedDest, placedWrote) = await PlaceAndTagAsync(
-                tempPath, dest, json, localDate, utcDate, offset, exifPool, counters, ct).ConfigureAwait(false);
+            var placed = await PlaceAndTagAsync(
+                outcome, tempPath, dest, json, localDate, utcDate, offset, exifPool, counters, ct).ConfigureAwait(false);
             if (isAlbumCopy)
-                MaterializeAlbumEntry(options, linker, albumManifest, media.Folder, media.FileName, placedDest);
-            return outcome with { DestinationPath = placedDest, MetadataWritten = placedWrote };
+                MaterializeAlbumEntry(options, linker, albumManifest, media.Folder, media.FileName, placed.DestinationPath!);
+            return placed;
         }
         finally
         {
@@ -417,29 +423,36 @@ public sealed class ProcessingPipeline
     private static string AlbumEntryPath(ProcessingOptions options, string folder, string fileName) =>
         Path.Combine(options.OutputDirectory, "Albums", OutputPathBuilder.SanitizeAlbum(folder), fileName);
 
-    private static async Task<(string dest, bool metadataWritten)> PlaceAndTagAsync(
-        string tempPath, string dest, TakeoutJson? json, DateTime? localDate, DateTime? utcDate,
+    private static async Task<FileOutcome> PlaceAndTagAsync(
+        FileOutcome outcome, string tempPath, string dest, TakeoutJson? json, DateTime? localDate, DateTime? utcDate,
         string? offset, ExifToolPool? exifPool, Counters counters, CancellationToken ct)
     {
         var finalDest = MoveUnique(tempPath, dest);
-        var wrote = await TagAsync(finalDest, json, localDate, utcDate, offset, exifPool, counters, ct).ConfigureAwait(false);
-        return (finalDest, wrote);
+        return await TagAsync(outcome, finalDest, json, localDate, utcDate, offset, exifPool, counters, ct).ConfigureAwait(false);
     }
 
-    private static async Task<bool> TagAsync(
-        string finalDest, TakeoutJson? json, DateTime? localDate, DateTime? utcDate, string? offset,
+    private static async Task<FileOutcome> TagAsync(
+        FileOutcome outcome, string finalDest, TakeoutJson? json, DateTime? localDate, DateTime? utcDate, string? offset,
         ExifToolPool? exifPool, Counters counters, CancellationToken ct)
     {
+        outcome = outcome with { DestinationPath = finalDest };
         if (exifPool is null)
-            return false;
+            return outcome;
 
         var meta = BuildMetadata(json, localDate, utcDate, offset);
         if (meta.IsEmpty)
-            return false;
+            return outcome;
 
-        await exifPool.WriteAsync(finalDest, meta, ct).ConfigureAwait(false);
+        try
+        {
+            await exifPool.WriteAsync(finalDest, meta, ct).ConfigureAwait(false);
+        }
+        catch (InvalidDataException ex)
+        {
+            return outcome with { Error = ex.Message };
+        }
         Interlocked.Increment(ref counters.MetadataWritten);
-        return true;
+        return outcome with { MetadataWritten = true };
     }
 
     /// <summary>

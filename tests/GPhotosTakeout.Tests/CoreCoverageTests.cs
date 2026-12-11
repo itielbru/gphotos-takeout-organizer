@@ -228,6 +228,21 @@ public class TakeoutArchiveReaderTests : IDisposable
     }
 
     [Fact]
+    public async Task SameArchiveBasenamesAndRepeatedEntryNamesAreDistinct()
+    {
+        Directory.CreateDirectory(Path.Combine(_dir, "other"));
+        var a = MakeZip("takeout.zip", ("p.jpg", [1]), ("p.jpg", [2]));
+        var b = MakeZip(Path.Combine("other", "takeout.zip"), ("p.jpg", [3]));
+        using var reader = new TakeoutArchiveReader();
+        var entries = reader.Index([a, b]);
+        Assert.Equal(3, entries.Select(e => e.EntryKey).Distinct().Count());
+        var bytes = await Task.WhenAll(entries.Select(entry => reader.ReadAllBytesAsync(entry)));
+        Assert.Equal(new byte[] { 1, 2, 3 }, bytes.Select(Assert.Single).ToArray());
+        using var reversed = new TakeoutArchiveReader();
+        Assert.Equal(entries.Select(e => e.EntryKey).Order(), reversed.Index([b, a]).Select(e => e.EntryKey).Order());
+    }
+
+    [Fact]
     public void Index_CorruptZip_ThrowsCorruptArchiveException()
     {
         var bad = Path.Combine(_dir, "broken.zip");
