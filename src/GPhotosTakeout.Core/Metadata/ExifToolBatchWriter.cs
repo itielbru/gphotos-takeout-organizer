@@ -8,9 +8,8 @@ namespace GPhotosTakeout.Core.Metadata;
 
 /// <summary>
 /// Writes metadata into media files via a single long-lived ExifTool process in
-/// <c>-stay_open</c> batch mode. ExifTool returns no exit code per command; it
-/// prints a sentinel line after each <c>-execute</c>, so we read stdout
-/// asynchronously and complete one waiter per command.
+/// <c>-stay_open</c> batch mode. ExifTool returns no exit code per command; we ask it to
+/// echo the command status on stderr after its diagnostics and complete one waiter per write.
 ///
 /// The process is fed argument files (one argument per line) over stdin. Tags are
 /// chosen per format: still images get EXIF DateTimeOriginal + OffsetTimeOriginal,
@@ -20,7 +19,7 @@ namespace GPhotosTakeout.Core.Metadata;
 /// </summary>
 public sealed class ExifToolBatchWriter : IAsyncDisposable
 {
-    private const string Sentinel = "{ready}";
+    private const string StatusPrefix = "gphotos-status=";
     private const int MaxErrorBufferChars = 256 * 1024;
     private static readonly HashSet<string> VideoExtensions =
         new(StringComparer.OrdinalIgnoreCase) { ".mp4", ".mov", ".m4v", ".mp", ".mv", ".3gp" };
@@ -87,7 +86,9 @@ public sealed class ExifToolBatchWriter : IAsyncDisposable
         if (_faulted || _process.HasExited)
             throw new InvalidOperationException("ExifTool process is not available (faulted or exited).");
 
-        var args = BuildArgs(filePath, meta);
+        var args = BuildArgs(Path.GetFullPath(filePath), meta);
+        if (args.Any(arg => arg.IndexOfAny(['\r', '\n', '\0']) >= 0))
+            throw new InvalidDataException("ExifTool arguments cannot contain a line break or NUL.");
         var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         await _writeLock.WaitAsync(ct).ConfigureAwait(false);
@@ -98,6 +99,11 @@ public sealed class ExifToolBatchWriter : IAsyncDisposable
                 await _process.StandardInput.WriteLineAsync(arg.AsMemory(), ct).ConfigureAwait(false);
             await _process.StandardInput.WriteLineAsync("-execute".AsMemory(), ct).ConfigureAwait(false);
             await _process.StandardInput.FlushAsync(ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or OperationCanceledException)
+        {
+            Fault(ex); // a partial command cannot be reused safely
+            throw;
         }
         finally
         {
@@ -134,6 +140,7 @@ public sealed class ExifToolBatchWriter : IAsyncDisposable
             "-charset", "filename=utf8",
             "-codedcharacterset=utf8",
             "-overwrite_original",
+            "-echo4", StatusPrefix + "${status}",
             "-api", "LargeFileSupport=1",
         };
 
@@ -178,9 +185,14 @@ public sealed class ExifToolBatchWriter : IAsyncDisposable
 
         if (!string.IsNullOrEmpty(meta.Description))
         {
-            args.Add($"-XMP-dc:Description={meta.Description}");
+            // ExifTool decodes C escapes in tag values. Keep the entire caption
+            // on one argfile line, including literal backslashes and newlines.
+            args.Add("-ec");
+            var caption = meta.Description.Replace("\\", "\\\\", StringComparison.Ordinal)
+                .Replace("\r", "\\r", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal);
+            args.Add($"-XMP-dc:Description={caption}");
             if (!isVideo)
-                args.Add($"-EXIF:ImageDescription={meta.Description}");
+                args.Add($"-EXIF:ImageDescription={caption}");
         }
 
         if (meta.Favorited)
@@ -198,20 +210,7 @@ public sealed class ExifToolBatchWriter : IAsyncDisposable
     {
         try
         {
-            string? line;
-            while ((line = await _process.StandardOutput.ReadLineAsync().ConfigureAwait(false)) is not null)
-            {
-                if (line.StartsWith(Sentinel, StringComparison.Ordinal) &&
-                    _waiters.Reader.TryRead(out var waiter))
-                {
-                    waiter.TrySetResult(true);
-                }
-            }
-
-            // stdout closed: the process exited. If that wasn't us shutting it down,
-            // any in-flight waiter would hang forever — fault them instead.
-            if (!_disposing)
-                Fault(new IOException("ExifTool exited unexpectedly."));
+            await _process.StandardOutput.BaseStream.CopyToAsync(Stream.Null).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -223,21 +222,39 @@ public sealed class ExifToolBatchWriter : IAsyncDisposable
     {
         try
         {
+            var diagnostics = new StringBuilder();
             string? line;
             while ((line = await _process.StandardError.ReadLineAsync().ConfigureAwait(false)) is not null)
             {
-                lock (_errorBuffer)
+                if (line.StartsWith(StatusPrefix, StringComparison.Ordinal) && _waiters.Reader.TryRead(out var waiter))
                 {
-                    _errorBuffer.AppendLine(line);
-                    if (_errorBuffer.Length > MaxErrorBufferChars)
-                        _errorBuffer.Remove(0, _errorBuffer.Length - MaxErrorBufferChars);
+                    if (line != StatusPrefix + "0")
+                        waiter.TrySetException(new InvalidDataException("ExifTool write failed: " + diagnostics.ToString().Trim()));
+                    else
+                    {
+                        lock (_errorBuffer)
+                            AppendBounded(_errorBuffer, diagnostics.ToString());
+                        waiter.TrySetResult(true);
+                    }
+                    diagnostics.Clear();
                 }
+                else
+                    AppendBounded(diagnostics, line + Environment.NewLine);
             }
+            if (!_disposing)
+                Fault(new IOException("ExifTool exited unexpectedly."));
         }
-        catch
+        catch (Exception ex)
         {
-            // process tearing down; ignore.
+            if (!_disposing) Fault(ex);
         }
+    }
+
+    private static void AppendBounded(StringBuilder buffer, string text)
+    {
+        buffer.Append(text);
+        if (buffer.Length > MaxErrorBufferChars)
+            buffer.Remove(0, buffer.Length - MaxErrorBufferChars);
     }
 
     public string DrainErrors()

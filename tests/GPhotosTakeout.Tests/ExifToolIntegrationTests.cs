@@ -1,4 +1,7 @@
+using System.Diagnostics;
 using System.IO.Compression;
+using System.Text.Json;
+using GPhotosTakeout.App.Services;
 using System.Text;
 using GPhotosTakeout.Core.Models;
 using GPhotosTakeout.Core.Pipeline;
@@ -7,9 +10,8 @@ using Xunit;
 namespace GPhotosTakeout.Tests;
 
 /// <summary>
-/// Real end-to-end test of the ExifTool write path. Skips automatically when exiftool.exe
-/// isn't present (so the suite stays green on machines without it), but verifies the actual
-/// metadata-writing pipeline when it is — the path that was previously only arg-tested.
+/// Exercises the real ExifTool write path. Windows CI installs the pinned tool when needed.
+/// Local runs can set GPHOTOS_TEST_EXIFTOOL or use the app's installed copy.
 /// </summary>
 public class ExifToolIntegrationTests : IDisposable
 {
@@ -28,8 +30,11 @@ public class ExifToolIntegrationTests : IDisposable
 
     public ExifToolIntegrationTests() => Directory.CreateDirectory(_dir);
 
-    private static string? FindExifTool()
+    private static async Task<string?> FindExifToolAsync()
     {
+        if (Environment.GetEnvironmentVariable("GPHOTOS_TEST_EXIFTOOL") is { Length: > 0 } configured)
+            return configured;
+
         // The App's in-app installer target (same place the App and CLI probe first).
         var installed = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -46,15 +51,21 @@ public class ExifToolIntegrationTests : IDisposable
                 return candidate;
             dir = Directory.GetParent(dir)?.FullName;
         }
+        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true")
+        {
+            if (OperatingSystem.IsWindows())
+                return await ExifToolInstaller.InstallAsync(progress: null);
+            throw new InvalidOperationException("Set GPHOTOS_TEST_EXIFTOOL to run the required integration tests.");
+        }
         return null;
     }
 
     [Fact]
     public async Task WritesDateTimeGpsAndDescription_IntoRealJpeg()
     {
-        var exifTool = FindExifTool();
+        var exifTool = await FindExifToolAsync();
         if (exifTool is null)
-            return; // exiftool.exe not present (e.g. CI without it) — nothing to verify here.
+            return; // optional for local development
 
         var jpeg = Convert.FromBase64String(TinyJpegBase64);
         var zipPath = Path.Combine(_dir, "takeout-001.zip");
@@ -63,7 +74,7 @@ public class ExifToolIntegrationTests : IDisposable
             Add(zip, "Takeout/Google Photos/Photos from 2021/IMG_0001.jpg", jpeg);
             Add(zip, "Takeout/Google Photos/Photos from 2021/IMG_0001.jpg.supplemental-metadata.json",
                 Encoding.UTF8.GetBytes(
-                    "{\"photoTakenTime\":{\"timestamp\":\"1625356800\"},\"description\":\"חוף תל אביב\"," +
+                    "{\"photoTakenTime\":{\"timestamp\":\"1625356800\"},\"description\":\"חוף תל אביב\\nLine 2\\\\end\"," +
                     "\"geoData\":{\"latitude\":32.0853,\"longitude\":34.7818,\"altitude\":12.0}}"));
         }
 
@@ -82,8 +93,29 @@ public class ExifToolIntegrationTests : IDisposable
 
         var outFile = Directory.EnumerateFiles(options.OutputDirectory, "IMG_0001.jpg", SearchOption.AllDirectories)
             .Single();
-        // ExifTool actually rewrote the file (it grows once EXIF/XMP is embedded).
-        Assert.True(new FileInfo(outFile).Length > jpeg.Length);
+        using var read = Process.Start(new ProcessStartInfo(exifTool)
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            ArgumentList = { "-j", "-n", "-DateTimeOriginal", "-OffsetTimeOriginal", "-GPSLatitude",
+                "-GPSLongitude", "-XMP-dc:Description", outFile },
+        })!;
+        var stdout = await read.StandardOutput.ReadToEndAsync();
+        await read.WaitForExitAsync();
+        Assert.Equal(0, read.ExitCode);
+        using var json = JsonDocument.Parse(stdout);
+        var fields = json.RootElement[0];
+        Assert.Equal("2021:07:04 03:00:00", fields.GetProperty("DateTimeOriginal").GetString());
+        Assert.Equal("+03:00", fields.GetProperty("OffsetTimeOriginal").GetString());
+        Assert.Equal(32.0853, fields.GetProperty("GPSLatitude").GetDouble(), 5);
+        Assert.Equal(34.7818, fields.GetProperty("GPSLongitude").GetDouble(), 5);
+        Assert.Equal("חוף תל אביב\nLine 2\\end", fields.GetProperty("Description").GetString());
+
+        // This fixture is a single-scan JPEG. Compare from Start of Scan through End of Image.
+        var scan = jpeg.AsSpan().IndexOf(new byte[] { 0xff, 0xda });
+        Assert.True(scan >= 0);
+        Assert.True(File.ReadAllBytes(outFile).AsSpan().EndsWith(jpeg.AsSpan(scan)));
     }
 
     [Fact]
@@ -94,7 +126,7 @@ public class ExifToolIntegrationTests : IDisposable
         // hardlink — ExifTool's -overwrite_original rewrites via temp+rename, which
         // detaches a hardlink) copied the untagged file. Several identical album copies
         // widen the race window so the pre-fix behaviour shows up reliably.
-        var exifTool = FindExifTool();
+        var exifTool = await FindExifToolAsync();
         if (exifTool is null)
             return;
 
@@ -128,8 +160,42 @@ public class ExifToolIntegrationTests : IDisposable
         var canonical = new FileInfo(Directory.EnumerateFiles(
             Path.Combine(output, OutputPathBuilder.AllPhotos), "IMG_0001.jpg", SearchOption.AllDirectories).Single());
         Assert.True(canonical.Length > jpeg.Length, "canonical must carry metadata");
-        foreach (var copy in Directory.EnumerateFiles(Path.Combine(output, "Albums"), "IMG_0001.jpg", SearchOption.AllDirectories))
-            Assert.Equal(canonical.Length, new FileInfo(copy).Length);
+        var copies = Directory.GetFiles(Path.Combine(output, "Albums"), "IMG_0001.jpg", SearchOption.AllDirectories);
+        Assert.Equal(6, copies.Length);
+        var taggedBytes = File.ReadAllBytes(canonical.FullName);
+        Assert.All(copies, copy => Assert.Equal(taggedBytes, File.ReadAllBytes(copy)));
+    }
+
+    [Fact]
+    public async Task FailedWriteIsReportedPerFileAndWorkerProcessesNextFile()
+    {
+        var tool = await FindExifToolAsync();
+        if (tool is null) return;
+        var input = Path.Combine(_dir, "photos.zip");
+        var jpeg = Convert.FromBase64String(TinyJpegBase64);
+        using (var zip = ZipFile.Open(input, ZipArchiveMode.Create))
+        {
+            foreach (var name in new[] { "wrong.png", "valid.jpg" })
+            {
+                Add(zip, "Photos from 2021/" + name, jpeg);
+                Add(zip, "Photos from 2021/" + name + ".json", "{\"description\":\"caption\"}"u8.ToArray());
+            }
+        }
+        var output = Path.Combine(_dir, "out");
+        var report = await new ProcessingPipeline(tool).RunAsync(new ProcessingOptions
+        {
+            InputZipPaths = [input], OutputDirectory = output, DuplicateHandling = DuplicateHandling.KeepAll,
+            CpuParallelism = 1, ExifToolParallelism = 1,
+        });
+
+        Assert.Equal(1, report.Errors);
+        Assert.Equal(1, report.MetadataWritten);
+        var failed = Assert.Single(report.Outcomes, item => item.FileName == "wrong.png");
+        Assert.NotNull(failed.Error);
+        Assert.False(failed.MetadataWritten);
+        Assert.Equal(jpeg, File.ReadAllBytes(failed.DestinationPath!));
+        Assert.DoesNotContain("wrong.png", File.ReadAllText(Path.Combine(output, ResumeJournal.FileName)));
+        Assert.True(Assert.Single(report.Outcomes, item => item.FileName == "valid.jpg").MetadataWritten);
     }
 
     private static void Add(ZipArchive zip, string path, byte[] bytes)

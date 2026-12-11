@@ -29,5 +29,11 @@ public sealed record TakeoutEntry
     /// </summary>
     public DateTimeOffset? LastWriteTime { get; init; }
 
+    internal int Occurrence { get; init; }
+
+    // Ordinary entries keep the key used by existing resume journals.
+    internal string EntryKey => Occurrence == 0 ? ArchiveId + "|" + Path
+        : $"|{Occurrence}|{ArchiveId}|{Path}";
+
     public bool IsSidecar => Matching.FilenameNormalizer.IsSidecar(FileName);
 }

@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+- Protect input archives from conflicting CLI log/report paths and distinguish same-named ZIPs and entries.
+- Preserve multiline captions and report ExifTool write failures for the affected file.
+
 ## [1.3.3] - 2026-09-21
 
 ### Fixed
