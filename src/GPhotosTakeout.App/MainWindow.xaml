@@ -104,9 +104,9 @@
                                     <!-- Paths are LTR text: keep the Latin parts in order and, with the
                                          converter's marks, the Hebrew segments in their real order (#84). -->
                                     <TextBlock Grid.Column="0" VerticalAlignment="Center" FlowDirection="LeftToRight"
-                                               Text="{x:Bind Converter={StaticResource PathDisplayConverter}}"
+                                               Text="{Binding Converter={StaticResource PathDisplayConverter}}"
                                                TextTrimming="CharacterEllipsis"
-                                               ToolTipService.ToolTip="{x:Bind Converter={StaticResource PathDisplayConverter}}" />
+                                               ToolTipService.ToolTip="{Binding Converter={StaticResource PathDisplayConverter}}" />
                                     <Button Grid.Column="1" Content="&#xE711;" FontSize="12"
                                             FontFamily="{ThemeResource SymbolThemeFontFamily}"
                                             Background="Transparent" BorderThickness="0" Padding="6,2"
