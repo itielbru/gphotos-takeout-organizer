@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.3.6] - 2026-12-13
+
+### Fixed
+- Choosing several ZIP files at once in the file picker no longer crashes the App (v1.3.4 and v1.3.5) or adds nothing (v1.3.3). The App now uses the Windows App SDK file picker (#99).
+
 ## [1.3.5] - 2026-12-13
 
 Fixes from a manual accessibility and RTL audit of the App (#36).
