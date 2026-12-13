@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.3.5] - 2026-12-13
+
+Fixes from a manual accessibility and RTL audit of the App (#36).
+
+### Fixed
+- Adding files that are not ZIPs (drag and drop) now shows a warning naming them instead of silently ignoring them (#83).
+- A finished run that finds no photos or videos now says the archive does not look like a Google Photos Takeout export, instead of showing a summary of zeros (#83).
+- The option boxes (folder structure, albums, duplicates) follow a runtime language switch (#88).
+- On the summary step in a narrow window, the result cards and buttons wrap, so nothing is cut off, and the header title no longer hides behind the language selector (#89).
+- The file list: `Delete` removes the focused row (#87), paths keep their segment order with Hebrew folder names (#84), and the file name is always visible, shown above its folder (#85).
+- After a wizard step change, focus moves to the first control of the new step instead of the language selector (#86).
+
 ## [1.3.4] - 2026-12-13
 
 ### Fixed
