@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+- Hebrew segments of a path in the file list are shown in their real order instead of reversed (#84).
+- After a wizard step change the keyboard focus moves to the first control of the new step instead of the language selector (#86).
+
 ## [1.3.4] - 2026-12-13
 
 ### Fixed

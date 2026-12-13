@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Linq;
 using GPhotosTakeout.App.Services;
 using GPhotosTakeout.App.ViewModels;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -25,6 +26,11 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         Vm = new MainViewModel(DispatcherQueue, new SettingsService());
         Root.DataContext = Vm;
+        Vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.StepIndex))
+                FocusStepEntryPoint();
+        };
 
         // Mica flows through the entire window — no separate title bar at all.
         SystemBackdrop = new MicaBackdrop();
@@ -43,6 +49,23 @@ public sealed partial class MainWindow : Window
         var rightLogical = AppWindow.TitleBar.RightInset / scale;
         AppHeader.Margin = new Thickness(0, 0, rightLogical, 0);
     }
+
+    // After a step change the control that had focus is collapsed and focus falls back to the first
+    // focusable element, the language selector in the header (#86). Move it to the first control of
+    // the new step instead. Queued so the new step is already visible and measured.
+    private void FocusStepEntryPoint() =>
+        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+        {
+            Control? target = Vm.Step switch
+            {
+                WizardStep.Source => AddZipsButton,
+                WizardStep.Options => StructureCombo,
+                WizardStep.Processing => StartButton,
+                WizardStep.Summary => OpenOutputButton,
+                _ => null,
+            };
+            target?.Focus(FocusState.Programmatic);
+        });
 
     private nint Hwnd => WindowNative.GetWindowHandle(this);
 
