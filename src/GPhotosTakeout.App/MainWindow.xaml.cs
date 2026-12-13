@@ -40,6 +40,26 @@ public sealed partial class MainWindow : Window
         // Keep header content from sliding under the caption buttons (min/max/close).
         Root.SizeChanged += (_, _) => UpdateHeaderInset();
         UpdateHeaderInset();
+
+        Vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Vm.S))
+                DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, RefreshOptionBoxes);
+        };
+    }
+
+    // A closed ComboBox keeps a snapshot of its selected item's content, so after a runtime
+    // language switch it still shows the old language. Re-selecting the same index (after the
+    // item bindings have updated) refreshes it. Safe for the two-way index bindings: the index
+    // is only persisted on language change and on Start, never on these intermediate values.
+    private void RefreshOptionBoxes()
+    {
+        foreach (var box in new[] { StructureBox, AlbumBox, DuplicatesBox })
+        {
+            var index = box.SelectedIndex;
+            box.SelectedIndex = -1;
+            box.SelectedIndex = index;
+        }
     }
 
     // Pushes the header content away from the caption buttons at the correct logical scale.
@@ -59,7 +79,7 @@ public sealed partial class MainWindow : Window
             Control? target = Vm.Step switch
             {
                 WizardStep.Source => AddZipsButton,
-                WizardStep.Options => StructureCombo,
+                WizardStep.Options => StructureBox,
                 WizardStep.Processing => StartButton,
                 WizardStep.Summary => OpenOutputButton,
                 _ => null,

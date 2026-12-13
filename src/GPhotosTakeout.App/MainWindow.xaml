@@ -134,7 +134,7 @@
                 <Border Style="{StaticResource CardPanelStyle}">
                     <StackPanel Spacing="12">
                         <TextBlock x:Name="LblStructure" Text="{x:Bind Vm.S.OutputStructureLabel, Mode=OneWay}" Style="{StaticResource FieldLabelTextStyle}" />
-                        <ComboBox x:Name="StructureCombo" SelectedIndex="{x:Bind Vm.OutputStructureIndex, Mode=TwoWay}" Width="320"
+                        <ComboBox x:Name="StructureBox" SelectedIndex="{x:Bind Vm.OutputStructureIndex, Mode=TwoWay}" Width="320"
                                   AutomationProperties.LabeledBy="{x:Bind LblStructure}">
                             <ComboBoxItem Content="{x:Bind Vm.S.StructureYearMonth, Mode=OneWay}" />
                             <ComboBoxItem Content="{x:Bind Vm.S.StructureAlbums, Mode=OneWay}" />
@@ -142,7 +142,7 @@
                         </ComboBox>
 
                         <TextBlock x:Name="LblAlbum" Text="{x:Bind Vm.S.AlbumLabel, Mode=OneWay}" Style="{StaticResource FieldLabelTextStyle}" />
-                        <ComboBox SelectedIndex="{x:Bind Vm.AlbumStrategyIndex, Mode=TwoWay}" Width="320"
+                        <ComboBox x:Name="AlbumBox" SelectedIndex="{x:Bind Vm.AlbumStrategyIndex, Mode=TwoWay}" Width="320"
                                   AutomationProperties.LabeledBy="{x:Bind LblAlbum}">
                             <ComboBoxItem Content="{x:Bind Vm.S.AlbumShortcut, Mode=OneWay}" />
                             <ComboBoxItem Content="{x:Bind Vm.S.AlbumDuplicate, Mode=OneWay}" />
@@ -151,7 +151,7 @@
                         </ComboBox>
 
                         <TextBlock x:Name="LblDuplicates" Text="{x:Bind Vm.S.DuplicatesLabel, Mode=OneWay}" Style="{StaticResource FieldLabelTextStyle}" />
-                        <ComboBox SelectedIndex="{x:Bind Vm.DuplicateHandlingIndex, Mode=TwoWay}" Width="320"
+                        <ComboBox x:Name="DuplicatesBox" SelectedIndex="{x:Bind Vm.DuplicateHandlingIndex, Mode=TwoWay}" Width="320"
                                   AutomationProperties.LabeledBy="{x:Bind LblDuplicates}">
                             <ComboBoxItem Content="{x:Bind Vm.S.DupKeepBest, Mode=OneWay}" />
                             <ComboBoxItem Content="{x:Bind Vm.S.DupKeepAll, Mode=OneWay}" />
