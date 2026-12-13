@@ -5,6 +5,7 @@ using GPhotosTakeout.App.Services;
 using GPhotosTakeout.App.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
@@ -82,6 +83,25 @@ public sealed partial class MainWindow : Window
         var files = await picker.PickMultipleFilesAsync();
         if (files is { Count: > 0 })
             Vm.AddZips(files.Select(f => f.Path));
+    }
+
+    // The ZIP list is one Tab stop (arrow keys move between rows), so a row's remove button is
+    // not always reachable with Tab. Delete on a focused row, or on its remove button, removes it.
+    private void OnZipListKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key != Windows.System.VirtualKey.Delete)
+            return;
+        var path = e.OriginalSource switch
+        {
+            ListViewItem { Content: string p } => p,
+            Button { Tag: string p } => p,
+            _ => null,
+        };
+        if (path is null)
+            return;
+        Vm.ZipFiles.Remove(path);
+        (sender as Control)?.Focus(FocusState.Keyboard);
+        e.Handled = true;
     }
 
     private void OnRejectedFilesClosed(InfoBar sender, InfoBarClosedEventArgs args) => Vm.RejectedFilesText = null;

@@ -87,7 +87,7 @@
                                HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
                                Margin="16" Height="240"
                                Visibility="{x:Bind Vm.HasNoZips, Mode=OneWay}" />
-                    <ListView ItemsSource="{x:Bind Vm.ZipFiles, Mode=OneWay}" Height="240" SelectionMode="None"
+                    <ListView ItemsSource="{x:Bind Vm.ZipFiles, Mode=OneWay}" Height="240" SelectionMode="None" KeyDown="OnZipListKeyDown"
                               AutomationProperties.Name="{x:Bind Vm.S.Step1Title, Mode=OneWay}"
                               Visibility="{x:Bind Vm.HasZips, Mode=OneWay}">
                         <ListView.ItemTemplate>
