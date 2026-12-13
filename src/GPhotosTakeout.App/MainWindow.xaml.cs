@@ -64,6 +64,8 @@ public sealed partial class MainWindow : Window
             Vm.AddZips(files.Select(f => f.Path));
     }
 
+    private void OnRejectedFilesClosed(InfoBar sender, InfoBarClosedEventArgs args) => Vm.RejectedFilesText = null;
+
     private async void OnChooseOutput(object sender, RoutedEventArgs e)
     {
         var picker = new FolderPicker();
@@ -125,10 +127,8 @@ public sealed partial class MainWindow : Window
         try
         {
             var items = await e.DataView.GetStorageItemsAsync();
-            var zips = items.OfType<StorageFile>()
-                .Where(f => f.Path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-                .Select(f => f.Path);
-            Vm.AddZips(zips);
+            // Non-ZIP files are filtered (and reported) by the ViewModel.
+            Vm.AddZips(items.OfType<StorageFile>().Select(f => f.Path));
         }
         finally
         {

@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GPhotosTakeout.App.Services;
+using GPhotosTakeout.Core.IO;
 using GPhotosTakeout.Core.Logging;
 using GPhotosTakeout.Core.Models;
 using GPhotosTakeout.Core.Pipeline;
@@ -196,6 +197,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         OnPropertyChanged(nameof(SummaryText));
         OnPropertyChanged(nameof(HasErrors));
+        OnPropertyChanged(nameof(HasNoMedia));
         OnPropertyChanged(nameof(CanExportReport));
         OnPropertyChanged(nameof(StatTotal));
         OnPropertyChanged(nameof(StatMatched));
@@ -229,13 +231,30 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public double Step3Opacity => StepIndex >= 2 ? 1 : 0.35;
     public double Step4Opacity => StepIndex >= 3 ? 1 : 0.35;
 
+    /// <summary>Adds the ZIPs among <paramref name="paths"/>; anything else is reported, not dropped silently.</summary>
     public void AddZips(IEnumerable<string> paths)
     {
-        foreach (var p in paths)
+        var split = ZipInputFilter.Split(paths);
+        foreach (var p in split.Zips)
             if (!ZipFiles.Contains(p))
                 ZipFiles.Add(p);
+        RejectedFilesText = split.Rejected.Count == 0 ? null : FormatRejected(split.Rejected);
         GoNextCommand.NotifyCanExecuteChanged();
     }
+
+    private static string FormatRejected(IReadOnlyList<string> rejected)
+    {
+        const int Shown = 3;
+        var names = string.Join(", ", rejected.Take(Shown).Select(Path.GetFileName));
+        return rejected.Count > Shown ? names + ", …" : names;
+    }
+
+    [ObservableProperty] private string? _rejectedFilesText;
+    public bool HasRejectedFiles => !string.IsNullOrEmpty(RejectedFilesText);
+    partial void OnRejectedFilesTextChanged(string? value) => OnPropertyChanged(nameof(HasRejectedFiles));
+
+    /// <summary>A finished (not cancelled) run that found no photos or videos at all.</summary>
+    public bool HasNoMedia => Report is { TotalMedia: 0, Cancelled: false };
 
     [RelayCommand]
     private void RemoveZip(string path) => ZipFiles.Remove(path);
@@ -405,6 +424,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         EtaText = null;
         Phase = "";
         ValidationMessage = null;
+        RejectedFilesText = null;
         Step = WizardStep.Source;
     }
 
