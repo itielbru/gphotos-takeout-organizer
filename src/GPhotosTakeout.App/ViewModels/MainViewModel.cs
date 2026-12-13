@@ -430,26 +430,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         return _logProvider.CreateLogger("Pipeline");
     }
 
-    private string FormatEta(ProcessingProgress p)
-    {
-        if (p.Phase != "Processing")
-            return "";
-        var rate = $"{p.ItemsPerSecond:F1} {S.FilesPerSec}";
-        if (p.EtaSeconds is { } secs)
-        {
-            var eta = TimeSpan.FromSeconds(secs).ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture);
-            return $"{rate} · {S.RemainingPrefix}{eta}";
-        }
-        return rate;
-    }
+    private string FormatEta(ProcessingProgress p) =>
+        ProgressText.FormatEta(p, S.FilesPerSec, S.RemainingPrefix);
 
-    private string TranslatePhase(string phase) => phase switch
-    {
-        "Indexing" => S.PhaseIndexing,
-        "Matching" => S.PhaseMatching,
-        "Processing" => S.PhaseProcessing,
-        _ => phase,
-    };
+    private string TranslatePhase(string phase) =>
+        ProgressText.TranslatePhase(phase, S.PhaseIndexing, S.PhaseMatching, S.PhaseProcessing);
 
     public void Dispose()
     {
