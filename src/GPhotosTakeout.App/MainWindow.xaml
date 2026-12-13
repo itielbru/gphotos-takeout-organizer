@@ -73,7 +73,7 @@
             </StackPanel.ChildrenTransitions>
             <TextBlock Text="{x:Bind Vm.S.Step1Title, Mode=OneWay}" Style="{StaticResource StepTitleTextStyle}" />
             <TextBlock Text="{x:Bind Vm.S.Step1Hint, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" />
-            <Button Content="{x:Bind Vm.S.AddZips, Mode=OneWay}" Click="OnAddZips"
+            <Button x:Name="AddZipsButton" Content="{x:Bind Vm.S.AddZips, Mode=OneWay}" Click="OnAddZips"
                     Style="{ThemeResource AccentButtonStyle}" AccessKey="A"
                     AutomationProperties.Name="{x:Bind Vm.S.AddZips, Mode=OneWay}" />
             <InfoBar IsOpen="{x:Bind Vm.HasRejectedFiles, Mode=OneWay}" Severity="Warning" IsClosable="True"
@@ -234,7 +234,7 @@
                 </StackPanel>
             </Border>
             <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="{x:Bind Vm.S.Start, Mode=OneWay}" Style="{ThemeResource AccentButtonStyle}"
+                <Button x:Name="StartButton" Content="{x:Bind Vm.S.Start, Mode=OneWay}" Style="{ThemeResource AccentButtonStyle}"
                         AccessKey="S" Command="{x:Bind Vm.StartCommand}" />
                 <Button Content="{x:Bind Vm.S.Cancel, Mode=OneWay}" Command="{x:Bind Vm.CancelCommand}"
                         IsEnabled="{x:Bind Vm.IsRunning, Mode=OneWay}" />
@@ -304,7 +304,7 @@
                 </InfoBar>
 
                 <VariableSizedWrapGrid Orientation="Horizontal">
-                    <Button Content="{x:Bind Vm.S.OpenOutput, Mode=OneWay}" Click="OnOpenOutput" Margin="0,0,8,8" />
+                    <Button x:Name="OpenOutputButton" Content="{x:Bind Vm.S.OpenOutput, Mode=OneWay}" Click="OnOpenOutput" Margin="0,0,8,8" />
                     <Button Content="{x:Bind Vm.S.ExportReport, Mode=OneWay}" Click="OnExportReport" Margin="0,0,8,8"
                             IsEnabled="{x:Bind Vm.CanExportReport, Mode=OneWay}" />
                     <Button Content="{x:Bind Vm.S.OpenLog, Mode=OneWay}" Click="OnOpenLog" Margin="0,0,8,8"
