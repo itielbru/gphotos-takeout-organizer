@@ -40,11 +40,10 @@ public class ProgressTextTests
         Assert.Equal("10.0 files/s", Eta(P("Processing", 10, 10, 1)));
 
     [Fact]
-    public void FormatEta_OverOneDay_CurrentBehaviorDropsTheDays()
+    public void FormatEta_OverOneDay_KeepsCountingHours()
     {
-        // 1 file/s, 90000 left = 25 h. The "hh" format wraps at 24 h, so this shows
-        // 01:00:00. Pinned as-is for a no-behavior-change extraction; see PR notes.
-        Assert.Equal("1.0 files/s · left ~01:00:00", Eta(P("Processing", 90001, 1, 1)));
+        // 1 file/s, 90000 left = 25 h; must not wrap to 01:00:00.
+        Assert.Equal("1.0 files/s · left ~25:00:00", Eta(P("Processing", 90001, 1, 1)));
     }
 
     [Theory]
