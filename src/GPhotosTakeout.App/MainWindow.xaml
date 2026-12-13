@@ -76,6 +76,10 @@
             <Button Content="{x:Bind Vm.S.AddZips, Mode=OneWay}" Click="OnAddZips"
                     Style="{ThemeResource AccentButtonStyle}" AccessKey="A"
                     AutomationProperties.Name="{x:Bind Vm.S.AddZips, Mode=OneWay}" />
+            <InfoBar IsOpen="{x:Bind Vm.HasRejectedFiles, Mode=OneWay}" Severity="Warning" IsClosable="True"
+                     Closed="OnRejectedFilesClosed"
+                     Title="{x:Bind Vm.S.RejectedFilesTitle, Mode=OneWay}"
+                     Message="{x:Bind Vm.RejectedFilesText, Mode=OneWay}" />
             <Border Style="{StaticResource CardPanelStyle}" Padding="0">
                 <Grid>
                     <!-- Empty-state hint shown when no ZIPs are added -->
@@ -274,6 +278,10 @@
                         </StackPanel>
                     </Border>
                 </StackPanel>
+
+                <InfoBar IsOpen="{x:Bind Vm.HasNoMedia, Mode=OneWay}" Severity="Warning" IsClosable="False"
+                         Title="{x:Bind Vm.S.NoMediaTitle, Mode=OneWay}"
+                         Message="{x:Bind Vm.S.NoMediaMessage, Mode=OneWay}" />
 
                 <InfoBar IsOpen="{x:Bind Vm.HasErrors, Mode=OneWay}" Severity="Warning" IsClosable="False"
                          Title="{x:Bind Vm.S.ErrorsTitle, Mode=OneWay}">
