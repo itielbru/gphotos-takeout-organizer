@@ -5,6 +5,13 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
+    ignore:
+      # Projects target net9.0; the 10.x/11.x runtime-family packages pull a
+      # System.Diagnostics.DiagnosticSource newer than the net9 runtime's own.
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "System.Diagnostics.DiagnosticSource"
+        update-types: ["version-update:semver-major"]
     groups:
       nuget-dependencies:
         patterns:
