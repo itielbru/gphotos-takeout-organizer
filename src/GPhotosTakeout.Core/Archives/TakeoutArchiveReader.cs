@@ -26,9 +26,17 @@ public sealed class TakeoutArchiveReader : IDisposable
     {
         var entries = new List<TakeoutEntry>();
 
-        foreach (var zipPath in zipPaths)
+        // Keep legacy journal keys for ordinary exports. Qualify colliding basenames
+        // by their full path so input order cannot select a different archive.
+        var comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+        var paths = zipPaths.Select(Path.GetFullPath).Distinct(comparer).ToList();
+        var repeatedNames = paths.GroupBy(Path.GetFileName, comparer)
+            .Where(group => group.Count() > 1).Select(group => group.Key).ToHashSet(comparer);
+
+        foreach (var zipPath in paths)
         {
-            var archiveId = Path.GetFileName(zipPath);
+            var fileName = Path.GetFileName(zipPath);
+            var archiveId = repeatedNames.Contains(fileName) ? zipPath : fileName;
             ZipArchive archive;
             try
             {
@@ -42,23 +50,29 @@ public sealed class TakeoutArchiveReader : IDisposable
             _sources.Add(new Source(archiveId, archive));
             _archiveLocks[archiveId] = new SemaphoreSlim(1, 1);
 
+            var repeatedEntries = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var entry in archive.Entries)
             {
                 // Skip directory entries (zero-length names ending in '/').
                 if (string.IsNullOrEmpty(entry.Name))
                     continue;
 
-                var key = archiveId + "|" + entry.FullName;
-                _entryLookup[key] = entry;
-
-                entries.Add(new TakeoutEntry
+                var indexed = new TakeoutEntry
                 {
                     Path = entry.FullName,
                     ArchiveId = archiveId,
                     Length = entry.Length,
                     // 1980-01-01 is the DOS epoch a ZIP writer emits for "no timestamp".
                     LastWriteTime = entry.LastWriteTime.Year > 1980 ? entry.LastWriteTime : null,
-                });
+                };
+                if (!_entryLookup.TryAdd(indexed.EntryKey, entry))
+                {
+                    var occurrence = repeatedEntries.GetValueOrDefault(entry.FullName) + 1;
+                    repeatedEntries[entry.FullName] = occurrence;
+                    indexed = indexed with { Occurrence = occurrence };
+                    _entryLookup.Add(indexed.EntryKey, entry);
+                }
+                entries.Add(indexed);
             }
         }
 
@@ -125,7 +139,7 @@ public sealed class TakeoutArchiveReader : IDisposable
 
     private (ZipArchiveEntry entry, SemaphoreSlim gate) Resolve(TakeoutEntry entry)
     {
-        var key = entry.ArchiveId + "|" + entry.Path;
+        var key = entry.EntryKey;
         if (!_entryLookup.TryGetValue(key, out var zipEntry))
             throw new FileNotFoundException($"Entry not found in index: {entry.Path}");
         return (zipEntry, _archiveLocks[entry.ArchiveId]);

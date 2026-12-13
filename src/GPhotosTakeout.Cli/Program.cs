@@ -49,6 +49,19 @@ if (!validation.IsValid)
     return ExitInvalid;
 }
 
+var logPath = cli.NoLog ? null : cli.LogPath ?? Path.Combine(
+    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+    "GPhotosTakeout", "logs", $"cli-{DateTime.Now:yyyyMMdd-HHmmss}.log");
+try
+{
+    DiagnosticPaths.Validate(options.InputZipPaths, options.OutputDirectory, cli.ReportPath, logPath);
+}
+catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.ComponentModel.Win32Exception)
+{
+    Console.Error.WriteLine("Error: " + ex.Message);
+    return ExitInvalid;
+}
+
 using var cts = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) =>
 {
@@ -76,11 +89,8 @@ Console.WriteLine();
 
 FileLoggerProvider? logProvider = null;
 ILogger? logger = null;
-if (!cli.NoLog)
+if (logPath is not null)
 {
-    var logPath = cli.LogPath ?? Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "GPhotosTakeout", "logs", $"cli-{DateTime.Now:yyyyMMdd-HHmmss}.log");
     logProvider = new FileLoggerProvider(logPath, cli.Verbose ? LogLevel.Debug : LogLevel.Information);
     logger = logProvider.CreateLogger("Pipeline");
     Console.WriteLine("  log: " + logPath);

@@ -47,6 +47,43 @@ jobs:
           & $cliExe.FullName --help
           if ($LASTEXITCODE -ne 0) { Write-Error "CLI --help returned non-zero exit code."; exit 1 }
 
+      # The write-path integration tests need a real ExifTool. Install the same pinned,
+      # checksum-verified build the release workflow bundles (version and SHA-256 are
+      # parsed from ExifToolInstaller.cs, the single source of truth) and expose it to
+      # the tests via GPHOTOS_TEST_EXIFTOOL.
+      - name: Install pinned ExifTool
+        shell: pwsh
+        run: |
+          $src = Get-Content src/GPhotosTakeout.App/Services/ExifToolInstaller.cs -Raw
+          $ver = [regex]::Match($src, 'Version\s*=\s*"([^"]+)"').Groups[1].Value
+          $sha = [regex]::Match($src, 'Sha256\s*=\s*"([^"]+)"').Groups[1].Value
+          if (-not $ver -or -not $sha) { throw "Could not parse pinned ExifTool version/sha from ExifToolInstaller.cs" }
+          $zip = Join-Path $env:RUNNER_TEMP "exiftool.zip"
+          $urls = @(
+            "https://downloads.sourceforge.net/project/exiftool/exiftool-${ver}_64.zip",
+            "https://exiftool.org/exiftool-${ver}_64.zip"
+          )
+          $ok = $false
+          foreach ($u in $urls) {
+            # SourceForge serves an HTML page to browser-like UAs; a curl UA gets the file.
+            try { Invoke-WebRequest $u -OutFile $zip -UserAgent "curl/8"; $ok = $true; break }
+            catch { Write-Warning "download failed: $u ($($_.Exception.Message))" }
+          }
+          if (-not $ok) { throw "Could not download ExifTool $ver from any mirror" }
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+          if ($hash -ne $sha) { throw "ExifTool checksum mismatch: expected $sha got $hash" }
+          $dest = Join-Path $env:RUNNER_TEMP "exiftool"
+          Expand-Archive $zip -DestinationPath $dest
+          $root = Get-ChildItem $dest -Directory | Select-Object -First 1
+          if (-not $root) { $root = Get-Item $dest }
+          $exe = Get-ChildItem $root.FullName -Filter "exiftool*.exe" | Select-Object -First 1
+          if (-not $exe) { throw "exiftool executable not found in archive" }
+          # Tests expect the executable to be runnable by that path; companion files stay beside it.
+          $final = Join-Path $root.FullName "exiftool.exe"
+          if ($exe.FullName -ne $final) { Move-Item $exe.FullName $final -Force }
+          & $final -ver
+          "GPHOTOS_TEST_EXIFTOOL=$final" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Test with coverage
         run: >
           dotnet test tests/GPhotosTakeout.Tests/GPhotosTakeout.Tests.csproj
