@@ -6,8 +6,17 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.3.4] - 2026-12-13
+
+### Fixed
 - Protect input archives from conflicting CLI log/report paths and distinguish same-named ZIPs and entries.
 - Preserve multiline captions and report ExifTool write failures for the affected file.
+- The progress ETA no longer wraps past 24 hours (25 h used to show `01:00:00`).
+- `Microsoft.Extensions.Logging.Abstractions` is pinned to 9.0.23: version 11.0.0 shipped a
+  `System.Diagnostics.DiagnosticSource` 11.0.0 next to the .NET 9 runtime's own copy.
+
+### Changed
+- Release artifacts now include `SHA256SUMS.txt`; dependency and GitHub Actions updates.
 
 ## [1.3.3] - 2026-09-21
 
