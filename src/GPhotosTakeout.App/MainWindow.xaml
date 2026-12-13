@@ -21,8 +21,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Spacing="2">
-                <TextBlock Text="{x:Bind Vm.S.AppTitle, Mode=OneWay}" Style="{StaticResource TitleTextStyle}" />
-                <TextBlock Text="{x:Bind Vm.S.AppSubtitle, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" />
+                <TextBlock Text="{x:Bind Vm.S.AppTitle, Mode=OneWay}" Style="{StaticResource TitleTextStyle}" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Bind Vm.S.AppSubtitle, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
             </StackPanel>
             <ComboBox Grid.Column="1" VerticalAlignment="Top" MinWidth="130"
                       Header="{x:Bind Vm.S.LanguageLabel, Mode=OneWay}"
@@ -251,33 +251,33 @@
                 <TextBlock Text="{x:Bind Vm.S.SummaryTitle, Mode=OneWay}" Style="{StaticResource StepTitleTextStyle}" />
                 <TextBlock Text="{x:Bind Vm.SummaryText, Mode=OneWay}" Style="{StaticResource BodyTextStyle}" />
 
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Border Style="{StaticResource CardPanelStyle}" MinWidth="120">
+                <VariableSizedWrapGrid Orientation="Horizontal">
+                    <Border Style="{StaticResource CardPanelStyle}" MinWidth="120" Margin="0,0,8,8">
                         <StackPanel Spacing="2">
                             <TextBlock Text="{x:Bind Vm.StatMatched, Mode=OneWay}" FontSize="24" FontWeight="SemiBold" />
                             <TextBlock Text="{x:Bind Vm.S.LblMatched, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource CardPanelStyle}" MinWidth="120">
+                    <Border Style="{StaticResource CardPanelStyle}" MinWidth="120" Margin="0,0,8,8">
                         <StackPanel Spacing="2">
                             <TextBlock Text="{x:Bind Vm.StatDuplicates, Mode=OneWay}" FontSize="24" FontWeight="SemiBold" />
                             <TextBlock Text="{x:Bind Vm.S.LblDuplicates, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource CardPanelStyle}" MinWidth="120">
+                    <Border Style="{StaticResource CardPanelStyle}" MinWidth="120" Margin="0,0,8,8">
                         <StackPanel Spacing="2">
                             <TextBlock Text="{x:Bind Vm.StatMetadata, Mode=OneWay}" FontSize="24" FontWeight="SemiBold" />
                             <TextBlock Text="{x:Bind Vm.S.LblMetadata, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource CardPanelStyle}" MinWidth="120">
+                    <Border Style="{StaticResource CardPanelStyle}" MinWidth="120" Margin="0,0,8,8">
                         <StackPanel Spacing="2">
                             <TextBlock Text="{x:Bind Vm.StatErrors, Mode=OneWay}" FontSize="24" FontWeight="SemiBold"
                                        Foreground="{ThemeResource BrandErrorBrush}" />
                             <TextBlock Text="{x:Bind Vm.S.LblErrors, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" />
                         </StackPanel>
                     </Border>
-                </StackPanel>
+                </VariableSizedWrapGrid>
 
                 <InfoBar IsOpen="{x:Bind Vm.HasNoMedia, Mode=OneWay}" Severity="Warning" IsClosable="False"
                          Title="{x:Bind Vm.S.NoMediaTitle, Mode=OneWay}"
@@ -303,15 +303,15 @@
                     </InfoBar.Content>
                 </InfoBar>
 
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Content="{x:Bind Vm.S.OpenOutput, Mode=OneWay}" Click="OnOpenOutput" />
-                    <Button Content="{x:Bind Vm.S.ExportReport, Mode=OneWay}" Click="OnExportReport"
+                <VariableSizedWrapGrid Orientation="Horizontal">
+                    <Button Content="{x:Bind Vm.S.OpenOutput, Mode=OneWay}" Click="OnOpenOutput" Margin="0,0,8,8" />
+                    <Button Content="{x:Bind Vm.S.ExportReport, Mode=OneWay}" Click="OnExportReport" Margin="0,0,8,8"
                             IsEnabled="{x:Bind Vm.CanExportReport, Mode=OneWay}" />
-                    <Button Content="{x:Bind Vm.S.OpenLog, Mode=OneWay}" Click="OnOpenLog"
+                    <Button Content="{x:Bind Vm.S.OpenLog, Mode=OneWay}" Click="OnOpenLog" Margin="0,0,8,8"
                             IsEnabled="{x:Bind Vm.HasLog, Mode=OneWay}" />
-                    <Button Content="{x:Bind Vm.S.Restart, Mode=OneWay}" Command="{x:Bind Vm.RestartCommand}"
+                    <Button Content="{x:Bind Vm.S.Restart, Mode=OneWay}" Command="{x:Bind Vm.RestartCommand}" Margin="0,0,8,8"
                             Style="{ThemeResource AccentButtonStyle}" />
-                </StackPanel>
+                </VariableSizedWrapGrid>
             </StackPanel>
         </ScrollViewer>
     </Grid>
