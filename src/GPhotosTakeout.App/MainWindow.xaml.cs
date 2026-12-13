@@ -92,10 +92,12 @@ public sealed partial class MainWindow : Window
 
     private async void OnAddZips(object sender, RoutedEventArgs e)
     {
-        var picker = new FileOpenPicker();
-        InitializeWithWindow.Initialize(picker, Hwnd);
+        // Windows.Storage.Pickers.FileOpenPicker crashes the process (0xc000027b) when it returns
+        // more than one file (#99), so this uses the Windows App SDK picker instead.
+        var picker = new Microsoft.Windows.Storage.Pickers.FileOpenPicker(
+            Microsoft.UI.Win32Interop.GetWindowIdFromWindow(Hwnd));
         picker.FileTypeFilter.Add(".zip");
-        picker.SuggestedStartLocation = PickerLocationId.Downloads;
+        picker.SuggestedStartLocation = Microsoft.Windows.Storage.Pickers.PickerLocationId.Downloads;
 
         var files = await picker.PickMultipleFilesAsync();
         if (files is { Count: > 0 })
