@@ -40,7 +40,24 @@ public sealed partial class MainWindow : Window
         {
             if (e.PropertyName == nameof(Vm.S))
                 DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, RefreshOptionBoxes);
+            else if (e.PropertyName == nameof(Vm.Step))
+                DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, FocusCurrentStep);
         };
+    }
+
+    // The button that was just used (e.g. Continue) is collapsed with its step, and WinUI then
+    // drops focus on the first control in the window (the language box). Move it to the first
+    // control of the new step instead, after the step's visibility has been applied.
+    private void FocusCurrentStep()
+    {
+        Control target = Vm.Step switch
+        {
+            WizardStep.Source => AddZipsButton,
+            WizardStep.Options => StructureBox,
+            WizardStep.Processing => StartButton,
+            _ => OpenOutputButton,
+        };
+        target.Focus(FocusState.Programmatic);
     }
 
     // A closed ComboBox keeps a snapshot of its selected item's content, so after a runtime
