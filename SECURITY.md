@@ -18,10 +18,11 @@ Release binaries are built by the public [Release workflow](.github/workflows/re
 on GitHub Actions from a tagged commit on `main`; nothing is built or signed on a
 developer machine. Each release ships `SHA256SUMS.txt` alongside the artifacts.
 
-Free code signing is provided by [SignPath.io](https://about.signpath.io/), certificate by
-[SignPath Foundation](https://signpath.org/). Until that integration ships (tracked in
-[#41](https://github.com/itielbru/gphotos-takeout-organizer/issues/41)), releases are
-unsigned and Windows SmartScreen shows a warning on first run — see the README.
+Free code signing would be provided by [SignPath.io](https://about.signpath.io/), certificate by
+[SignPath Foundation](https://signpath.org/). The application was declined on 2026-09-22
+pending broader public recognition; we will reapply (tracked in
+[#41](https://github.com/itielbru/gphotos-takeout-organizer/issues/41)). Until then, releases
+are unsigned and Windows SmartScreen shows a warning on first run — see the README.
 
 **Team and roles** (all held by the maintainer, [@itielbru](https://github.com/itielbru)):
 
