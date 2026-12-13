@@ -108,10 +108,10 @@
                                     <StackPanel Grid.Column="0" VerticalAlignment="Center"
                                                 ToolTipService.ToolTip="{x:Bind}">
                                         <TextBlock Text="{Binding Converter={StaticResource PathFileNameConverter}}"
-                                                   FlowDirection="LeftToRight" HorizontalAlignment="Left"
+                                                   FlowDirection="LeftToRight" TextReadingOrder="UseFlowDirection" HorizontalAlignment="Left"
                                                    FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Text="{Binding Converter={StaticResource PathFolderConverter}}"
-                                                   FlowDirection="LeftToRight" HorizontalAlignment="Left"
+                                                   FlowDirection="LeftToRight" TextReadingOrder="UseFlowDirection" HorizontalAlignment="Left"
                                                    Style="{StaticResource CaptionTextStyle}"
                                                    TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
