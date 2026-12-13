@@ -2,9 +2,13 @@
 
 [English](ROADMAP.md) · [עברית](ROADMAP.he.md)
 
-The path from the current release (v1.1.0) to a polished, finished product. Scope
+The path from the current release (v1.3.3) to a polished, finished product. Scope
 decisions baked into this roadmap: the product stays **Windows-only**, and distribution
-stays **GitHub Releases** (no code signing, winget, or Store for now).
+stays **GitHub Releases** (no Store for now). Releases are unsigned: SignPath Foundation
+declined the application on 2026-09-22 and welcomes a reapplication once the project has
+broader public recognition (tracked in #41). The winget submission
+(microsoft/winget-pkgs#438719) was closed unmerged on 2026-10-23; the manifest stays in
+`installer/winget/`.
 
 Each item carries a priority (**P0** = correctness bug users can hit today,
 **P1** = important gap, **P2** = polish) and an acceptance criterion. Checkboxes track
@@ -83,10 +87,9 @@ Closing the gap between what the docs promise and what the pipeline actually run
   drifted. Sync the manifest and add a CI step to the MSIX workflow that rewrites the
   manifest version from `Directory.Build.props`.
 
-- [ ] **2.6 Raise the coverage gate 60 → 65 → 70** (P2)
-  The 65 milestone shipped with 2.1 (current coverage ≈67%; the CLI's untested
-  `Program.cs` entry point drags the average down). 70 becomes reachable once 3.1
-  extracts testable logic from the App.
+- [x] **2.6 Raise the coverage gate 60 → 65 → 70** (P2)
+  65 shipped with 2.1; 70 shipped after measuring 76.9% line coverage on `main`
+  (CI cobertura report, 2026-12-13). The gate is `MIN_LINE` in `ci.yml`.
 
 ## Phase 3 — App polish (target: v1.3.0)
 
