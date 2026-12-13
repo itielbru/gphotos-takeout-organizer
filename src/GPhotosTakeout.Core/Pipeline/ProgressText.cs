@@ -20,7 +20,9 @@ public static class ProgressText
         var rate = string.Create(CultureInfo.CurrentCulture, $"{p.ItemsPerSecond:F1} {filesPerSecLabel}");
         if (p.EtaSeconds is { } secs)
         {
-            var eta = TimeSpan.FromSeconds(secs).ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture);
+            var t = TimeSpan.FromSeconds(secs);
+            // Total hours, not the hours component, so 25 h does not wrap to 01.
+            var eta = string.Create(CultureInfo.InvariantCulture, $"{(long)t.TotalHours:00}:{t.Minutes:00}:{t.Seconds:00}");
             return $"{rate} · {remainingPrefix}{eta}";
         }
         return rate;
