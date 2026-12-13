@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Text.Json;
-using GPhotosTakeout.App.Services;
 using System.Text;
 using GPhotosTakeout.Core.Models;
 using GPhotosTakeout.Core.Pipeline;
@@ -10,7 +9,7 @@ using Xunit;
 namespace GPhotosTakeout.Tests;
 
 /// <summary>
-/// Exercises the real ExifTool write path. Windows CI installs the pinned tool when needed.
+/// Exercises the real ExifTool write path. CI installs the pinned tool and sets GPHOTOS_TEST_EXIFTOOL.
 /// Local runs can set GPHOTOS_TEST_EXIFTOOL or use the app's installed copy.
 /// </summary>
 public class ExifToolIntegrationTests : IDisposable
@@ -30,7 +29,7 @@ public class ExifToolIntegrationTests : IDisposable
 
     public ExifToolIntegrationTests() => Directory.CreateDirectory(_dir);
 
-    private static async Task<string?> FindExifToolAsync()
+    private static string? FindExifTool()
     {
         if (Environment.GetEnvironmentVariable("GPHOTOS_TEST_EXIFTOOL") is { Length: > 0 } configured)
             return configured;
@@ -51,19 +50,17 @@ public class ExifToolIntegrationTests : IDisposable
                 return candidate;
             dir = Directory.GetParent(dir)?.FullName;
         }
+        // CI installs the pinned ExifTool and exports GPHOTOS_TEST_EXIFTOOL; if it is missing
+        // there, fail loudly rather than silently skipping the write-path tests.
         if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true")
-        {
-            if (OperatingSystem.IsWindows())
-                return await ExifToolInstaller.InstallAsync(progress: null);
             throw new InvalidOperationException("Set GPHOTOS_TEST_EXIFTOOL to run the required integration tests.");
-        }
         return null;
     }
 
     [Fact]
     public async Task WritesDateTimeGpsAndDescription_IntoRealJpeg()
     {
-        var exifTool = await FindExifToolAsync();
+        var exifTool = FindExifTool();
         if (exifTool is null)
             return; // optional for local development
 
@@ -126,7 +123,7 @@ public class ExifToolIntegrationTests : IDisposable
         // hardlink — ExifTool's -overwrite_original rewrites via temp+rename, which
         // detaches a hardlink) copied the untagged file. Several identical album copies
         // widen the race window so the pre-fix behaviour shows up reliably.
-        var exifTool = await FindExifToolAsync();
+        var exifTool = FindExifTool();
         if (exifTool is null)
             return;
 
@@ -169,7 +166,7 @@ public class ExifToolIntegrationTests : IDisposable
     [Fact]
     public async Task FailedWriteIsReportedPerFileAndWorkerProcessesNextFile()
     {
-        var tool = await FindExifToolAsync();
+        var tool = FindExifTool();
         if (tool is null) return;
         var input = Path.Combine(_dir, "photos.zip");
         var jpeg = Convert.FromBase64String(TinyJpegBase64);
