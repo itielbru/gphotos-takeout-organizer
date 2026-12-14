@@ -36,9 +36,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         var s = _settings.Load();
         _outputDirectory = s.OutputDirectory;
-        _outputStructureIndex = s.OutputStructureIndex;
-        _albumStrategyIndex = s.AlbumStrategyIndex;
-        _duplicateHandlingIndex = s.DuplicateHandlingIndex;
+        _outputStructureIndex = OptionMapping.ToIndex(OptionMapping.ToOutputStructure(s.OutputStructureIndex));
+        _albumStrategyIndex = OptionMapping.ToIndex(OptionMapping.ToAlbumStrategy(s.AlbumStrategyIndex));
+        _duplicateHandlingIndex = OptionMapping.ToIndex(OptionMapping.ToDuplicateHandling(s.DuplicateHandlingIndex));
         _fallbackTimeZone = s.FallbackTimeZone ?? ProcessingOptions.GetDefaultFallbackTimeZone();
         _dryRun = s.DryRun;
 
@@ -332,9 +332,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         InputZipPaths = ZipFiles.ToList(),
         OutputDirectory = OutputDirectory ?? "",
-        OutputStructure = (OutputStructure)OutputStructureIndex,
-        AlbumStrategy = (AlbumStrategy)AlbumStrategyIndex,
-        DuplicateHandling = (DuplicateHandling)DuplicateHandlingIndex,
+        OutputStructure = OptionMapping.ToOutputStructure(OutputStructureIndex),
+        AlbumStrategy = OptionMapping.ToAlbumStrategy(AlbumStrategyIndex),
+        DuplicateHandling = OptionMapping.ToDuplicateHandling(DuplicateHandlingIndex),
         FallbackTimeZone = string.IsNullOrWhiteSpace(FallbackTimeZone) ? null : FallbackTimeZone,
         WriteMetadata = MetadataAvailable,
         DryRun = DryRun,
@@ -343,9 +343,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void PersistSettings() => _settings.Save(new AppSettings
     {
         OutputDirectory = OutputDirectory,
-        OutputStructureIndex = OutputStructureIndex,
-        AlbumStrategyIndex = AlbumStrategyIndex,
-        DuplicateHandlingIndex = DuplicateHandlingIndex,
+        OutputStructureIndex = OptionMapping.ToIndex(OptionMapping.ToOutputStructure(OutputStructureIndex)),
+        AlbumStrategyIndex = OptionMapping.ToIndex(OptionMapping.ToAlbumStrategy(AlbumStrategyIndex)),
+        DuplicateHandlingIndex = OptionMapping.ToIndex(OptionMapping.ToDuplicateHandling(DuplicateHandlingIndex)),
         FallbackTimeZone = FallbackTimeZone,
         DryRun = DryRun,
         Language = Localization.ToCode(CurrentLanguage),
