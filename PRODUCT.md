@@ -62,8 +62,10 @@ Immich etc.
 - **Installer is not code-signed** — SmartScreen warns on first run ("More info → Run anyway").
   SignPath Foundation application was declined (2026-09-22) for lack of public traction; will
   reapply. This must be stated honestly on the landing page, not hidden.
-- winget package submitted (`itielbru.GPhotosTakeoutOrganizer`, microsoft/winget-pkgs#438719),
-  awaiting moderator — not yet installable via winget; do not claim it until merged.
+- winget package (`itielbru.GPhotosTakeoutOrganizer`, microsoft/winget-pkgs#438719) passed
+  automated validation and was closed manually on 2026-10-23 after waiting a month for a
+  moderator — not yet installable via winget (planned resubmission after v1.4.0); do not
+  claim it until merged.
 - Download artifacts per release: `GPhotosTakeout-Setup-win-x64.exe` (installer, stable name,
   `releases/latest/download/…`), portable App zip, CLI exe, `sbom.spdx.json`, `SHA256SUMS.txt`.
 - Terminology: "Takeout", "sidecar JSON", "ExifTool", "Albums", "ALL_PHOTOS".
@@ -83,7 +85,7 @@ Immich etc.
 - `docs/assets/wizard-en.png`, `wizard-he.png`, `hero.png` — screenshots (1426×742).
 - `docs/assets/social-preview.png` — 1280×640 card.
 - Comparison table vs three alternatives (README "How it compares", facts dated Sept 2026).
-- 192 automated tests; CI + CodeQL badges; SBOM and checksums on every release.
+- 218 automated tests; CI + CodeQL badges; SBOM and checksums on every release.
 - One real user bug report fixed and released within a day (#26 → v1.3.2).
 - **Absent, do not fabricate:** testimonials, user counts, download numbers, star counts worth
   showing (3), press, benchmarks.
