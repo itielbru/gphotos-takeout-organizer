@@ -9,7 +9,7 @@ pub struct AppInfo {
 }
 
 #[tauri::command]
-pub fn app_info() -> AppInfo {
+fn app_info() -> AppInfo {
     AppInfo {
         name: "GPhotos Takeout Organizer",
         version: env!("CARGO_PKG_VERSION"),
