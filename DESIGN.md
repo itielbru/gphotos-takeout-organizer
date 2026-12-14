@@ -118,6 +118,11 @@ components:
 CLI) with its own dark teal product palette; it is **not** part of this visual world and nothing
 here governs it. Recorded from the built code after the fact.
 
+**App theme (decision, #90).** The WinUI App is dark-only by design: the root grid sets
+`RequestedTheme="Dark"` in `MainWindow.xaml`, so it ignores the Windows light theme. There is no
+light variant to maintain, and the light-theme contrast item in the accessibility checklist does not
+apply to it. Revisit only if a light theme is explicitly requested.
+
 ## Overview
 
 **Creative North Star: "The Mounted Print"**
