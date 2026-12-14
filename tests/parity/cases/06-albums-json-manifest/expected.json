@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "id": "06-albums-json-manifest",
+  "options": {
+    "inputZips": [
+      "takeout-001.zip"
+    ],
+    "outputStructure": "YearMonth",
+    "albumStrategy": "JsonManifest",
+    "duplicateHandling": "KeepBest",
+    "fallbackTimeZone": "Asia/Jerusalem",
+    "useExifFallback": true,
+    "dryRun": false
+  },
+  "report": {
+    "totalMedia": 3,
+    "skippedNonMedia": 0,
+    "matched": 3,
+    "unmatched": 0,
+    "duplicates": 1,
+    "metadataWritten": 0,
+    "specialFolderItems": 0,
+    "errors": 0,
+    "dryRun": false
+  },
+  "expectedFiles": [
+    {
+      "path": "ALL_PHOTOS/2023/2023-08/a.jpg",
+      "sha256": "3D2DB858921827DD8D04ACAE31679B683C6769DA6B900C75B959206F1566346B"
+    },
+    {
+      "path": "ALL_PHOTOS/2023/2023-08/b.jpg",
+      "sha256": "632A917F91FDBD0E00CC090A39317DAD9AAA2A31068478AAAD71B1995E6EF7B9"
+    }
+  ],
+  "absentPaths": [
+    "Albums"
+  ],
+  "expectedOutcomes": [
+    {
+      "fileName": "a.jpg",
+      "sourceFolder": "Takeout/Google Photos/Photos from 2023",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "a.jpg",
+      "sourceFolder": "Takeout/Google Photos/Summer Trip",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": true,
+      "planned": false
+    },
+    {
+      "fileName": "b.jpg",
+      "sourceFolder": "Takeout/Google Photos/Family",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    }
+  ],
+  "albumsJson": {
+    "schemaVersion": 1,
+    "albums": [
+      {
+        "name": "Family",
+        "files": [
+          {
+            "fileName": "b.jpg",
+            "path": "ALL_PHOTOS/2023/2023-08/b.jpg"
+          }
+        ]
+      },
+      {
+        "name": "Summer Trip",
+        "files": [
+          {
+            "fileName": "a.jpg",
+            "path": "ALL_PHOTOS/2023/2023-08/a.jpg"
+          }
+        ]
+      }
+    ]
+  }
+}

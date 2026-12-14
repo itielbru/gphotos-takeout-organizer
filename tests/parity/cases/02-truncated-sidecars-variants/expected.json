@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "id": "02-truncated-sidecars-variants",
+  "options": {
+    "inputZips": [
+      "takeout-001.zip"
+    ],
+    "outputStructure": "YearMonth",
+    "albumStrategy": "Shortcut",
+    "duplicateHandling": "KeepBest",
+    "fallbackTimeZone": "Asia/Jerusalem",
+    "useExifFallback": true,
+    "dryRun": false
+  },
+  "report": {
+    "totalMedia": 9,
+    "skippedNonMedia": 0,
+    "matched": 9,
+    "unmatched": 0,
+    "duplicates": 0,
+    "metadataWritten": 0,
+    "specialFolderItems": 0,
+    "errors": 0,
+    "dryRun": false
+  },
+  "expectedFiles": [
+    {
+      "path": "ALL_PHOTOS/2023/2023-08/IMG_1.jpg",
+      "sha256": "EC1ABC808DF35D4AF79F03B0FEF15B6CEB749653796FA0FDC562F25561FA8BB6"
+    },
+    {
+      "path": "ALL_PHOTOS/2023/2023-08/IMG_2.jpg",
+      "sha256": "4276F126E1BB1F0021F36B3A15C8F9ADA3716DA01977148568058FAA84431287"
+    },
+    {
+      "path": "ALL_PHOTOS/2023/2023-08/IMG_3.jpg",
+      "sha256": "2AE1BA1BB200CC93467E5EC4C4B785E5F644CC87C0DC5BB7B4055512F854AD6F"
+    },
+    {
+      "path": "ALL_PHOTOS/2023/2023-08/IMG_4.jpg",
+      "sha256": "C3C90C0B31170C7FE2F2C73E24728F68C9F63DCB020C545C6313B8612437075E"
+    },
+    {
+      "path": "ALL_PHOTOS/2023/2023-08/IMG_5.jpg",
+      "sha256": "9E15CB330F309FAF5B09B581F2308AB07717941CDB2E72D2167FC33EFF4F69DE"
+    },
+    {
+      "path": "ALL_PHOTOS/2023/2023-08/IMG_5-edited(1).jpg",
+      "sha256": "B6B6143DBEE16D3E2B2E20BC0A35957D5E77D7F2414296F68DDB5CB712C4429F"
+    },
+    {
+      "path": "ALL_PHOTOS/2023/2023-08/IMG_5(1)-edited.jpg",
+      "sha256": "8992BBF0092295C1510F5D65181C18D73BEE6FB89E7F42A18D5C46CF953BBDAD"
+    },
+    {
+      "path": "ALL_PHOTOS/2023/2023-08/MVIMG_8.jpg",
+      "sha256": "168A963651E5EF913CC763F64627A4A0748C5B546CDF1398324DE2B91D222887"
+    },
+    {
+      "path": "ALL_PHOTOS/2023/2023-08/MVIMG_8.MP",
+      "sha256": "9F2513AE5EEFAD555D9E661A6DEECF503F53EA44E9B013AC47F936B9453B80A1"
+    }
+  ],
+  "absentPaths": [],
+  "expectedOutcomes": [
+    {
+      "fileName": "IMG_1.jpg",
+      "sourceFolder": "Takeout/Google Photos/Photos from 2023",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "IMG_2.jpg",
+      "sourceFolder": "Takeout/Google Photos/Photos from 2023",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "IMG_3.jpg",
+      "sourceFolder": "Takeout/Google Photos/Photos from 2023",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "IMG_4.jpg",
+      "sourceFolder": "Takeout/Google Photos/Photos from 2023",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "IMG_5.jpg",
+      "sourceFolder": "Takeout/Google Photos/Photos from 2023",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "IMG_5-edited(1).jpg",
+      "sourceFolder": "Takeout/Google Photos/Photos from 2023",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "IMG_5(1)-edited.jpg",
+      "sourceFolder": "Takeout/Google Photos/Photos from 2023",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "MVIMG_8.jpg",
+      "sourceFolder": "Takeout/Google Photos/Photos from 2023",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "MVIMG_8.MP",
+      "sourceFolder": "Takeout/Google Photos/Photos from 2023",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    }
+  ],
+  "albumsJson": null
+}

@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "id": "03-dates-and-timezone-dst",
+  "options": {
+    "inputZips": [
+      "takeout-001.zip"
+    ],
+    "outputStructure": "YearMonth",
+    "albumStrategy": "Nothing",
+    "duplicateHandling": "KeepBest",
+    "fallbackTimeZone": "Asia/Jerusalem",
+    "useExifFallback": true,
+    "dryRun": false
+  },
+  "report": {
+    "totalMedia": 8,
+    "skippedNonMedia": 0,
+    "matched": 3,
+    "unmatched": 5,
+    "duplicates": 0,
+    "metadataWritten": 0,
+    "specialFolderItems": 0,
+    "errors": 0,
+    "dryRun": false
+  },
+  "expectedFiles": [
+    {
+      "path": "ALL_PHOTOS/2023/2023-02/winter_boundary.jpg",
+      "sha256": "AE81F22090910EB6FF50CE10D8B32022055D535FF75C222809403E9EC91DD260"
+    },
+    {
+      "path": "ALL_PHOTOS/2023/2023-07/summer_dst_boundary.jpg",
+      "sha256": "C4E5D67C75F967C6A16F4054DCF8AAE6AEE2BD82A0A6B9BD3AADE919264881B5"
+    },
+    {
+      "path": "ALL_PHOTOS/2023/2023-08/zero_gps_fallback.jpg",
+      "sha256": "75398A3853FAF615176D79ADC8AF7F7B66F39D33FEFEA30FC7260409E58488FA"
+    },
+    {
+      "path": "ALL_PHOTOS/2021/2021-05/exif_only.jpg",
+      "sha256": "0CAB516B84BC44B7EBA975C3CD472CD59BF5AB1F1CE1769437E55907869F1D26"
+    },
+    {
+      "path": "ALL_PHOTOS/2022/2022-04/IMG_20220410_091500.jpg",
+      "sha256": "29E6E91FE5DD1541736BAE78E0B38983353D57ABE23D9049A20472CBF12F02F9"
+    },
+    {
+      "path": "ALL_PHOTOS/2020/2020-01/folder_dated.jpg",
+      "sha256": "837A1569D46A62E413A09498069F167C9C77FA28EA1FE1BD6E0EC51179431FA2"
+    },
+    {
+      "path": "ALL_PHOTOS/2019/2019-09/mtime_only.jpg",
+      "sha256": "B2C0E24C32A3077DB33BB0675445B4B11087C43BBF1194722330FBE83A2EB8AC"
+    },
+    {
+      "path": "ALL_PHOTOS/Undated/undated.jpg",
+      "sha256": "178C72E7790FE4F59F87ACF5713AFD395150E0A6219D7BC8CB596A5D428DC60A"
+    }
+  ],
+  "absentPaths": [
+    "Albums"
+  ],
+  "expectedOutcomes": [
+    {
+      "fileName": "winter_boundary.jpg",
+      "sourceFolder": "Takeout/Google Photos/Misc",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "summer_dst_boundary.jpg",
+      "sourceFolder": "Takeout/Google Photos/Misc",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "zero_gps_fallback.jpg",
+      "sourceFolder": "Takeout/Google Photos/Misc",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "exif_only.jpg",
+      "sourceFolder": "Takeout/Google Photos/Misc",
+      "matched": false,
+      "dateSource": "Exif",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "IMG_20220410_091500.jpg",
+      "sourceFolder": "Takeout/Google Photos/Misc",
+      "matched": false,
+      "dateSource": "Filename",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "folder_dated.jpg",
+      "sourceFolder": "Takeout/Google Photos/Photos from 2020",
+      "matched": false,
+      "dateSource": "AlbumFolder",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "mtime_only.jpg",
+      "sourceFolder": "Takeout/Google Photos/Misc",
+      "matched": false,
+      "dateSource": "FileModified",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "undated.jpg",
+      "sourceFolder": "Takeout/Google Photos/Misc",
+      "matched": false,
+      "dateSource": null,
+      "isDuplicate": false,
+      "planned": false
+    }
+  ],
+  "albumsJson": null
+}
