@@ -51,29 +51,67 @@ jobs:
       # checksum-verified build the release workflow bundles (version and SHA-256 are
       # parsed from ExifToolInstaller.cs, the single source of truth) and expose it to
       # the tests via GPHOTOS_TEST_EXIFTOOL.
-      - name: Install pinned ExifTool
+      - name: Read pinned ExifTool version
+        id: exiftool-meta
         shell: pwsh
         run: |
           $src = Get-Content src/GPhotosTakeout.App/Services/ExifToolInstaller.cs -Raw
           $ver = [regex]::Match($src, 'Version\s*=\s*"([^"]+)"').Groups[1].Value
           $sha = [regex]::Match($src, 'Sha256\s*=\s*"([^"]+)"').Groups[1].Value
           if (-not $ver -or -not $sha) { throw "Could not parse pinned ExifTool version/sha from ExifToolInstaller.cs" }
-          $zip = Join-Path $env:RUNNER_TEMP "exiftool.zip"
-          $urls = @(
-            "https://downloads.sourceforge.net/project/exiftool/exiftool-${ver}_64.zip",
-            "https://exiftool.org/exiftool-${ver}_64.zip"
-          )
-          $ok = $false
-          foreach ($u in $urls) {
-            # SourceForge serves an HTML page to browser-like UAs; a curl UA gets the file.
-            try { Invoke-WebRequest $u -OutFile $zip -UserAgent "curl/8"; $ok = $true; break }
-            catch { Write-Warning "download failed: $u ($($_.Exception.Message))" }
+          "version=$ver" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "sha256=$sha"  | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Cache pinned ExifTool archive
+        id: exiftool-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/exiftool-cache
+          key: exiftool-${{ runner.os }}-${{ steps.exiftool-meta.outputs.version }}-${{ steps.exiftool-meta.outputs.sha256 }}
+
+      - name: Install pinned ExifTool
+        shell: pwsh
+        env:
+          EXIFTOOL_VER: ${{ steps.exiftool-meta.outputs.version }}
+          EXIFTOOL_SHA: ${{ steps.exiftool-meta.outputs.sha256 }}
+        run: |
+          $ver = $env:EXIFTOOL_VER
+          $sha = $env:EXIFTOOL_SHA
+          $cacheDir = Join-Path $env:RUNNER_TEMP "exiftool-cache"
+          New-Item -ItemType Directory -Force -Path $cacheDir | Out-Null
+          $zip = Join-Path $cacheDir "exiftool-$ver.zip"
+
+          $haveValidZip = (Test-Path $zip) -and ((Get-FileHash $zip -Algorithm SHA256).Hash -eq $sha)
+          if (-not $haveValidZip) {
+            $urls = @(
+              "https://downloads.sourceforge.net/project/exiftool/exiftool-${ver}_64.zip",
+              "https://exiftool.org/exiftool-${ver}_64.zip"
+            )
+            $downloaded = $false
+            for ($attempt = 1; $attempt -le 3 -and -not $downloaded; $attempt++) {
+              foreach ($u in $urls) {
+                # SourceForge serves an HTML page to browser-like UAs; a curl UA gets the file.
+                try {
+                  Invoke-WebRequest $u -OutFile $zip -UserAgent "curl/8"
+                  if ((Get-FileHash $zip -Algorithm SHA256).Hash -eq $sha) {
+                    $downloaded = $true
+                    break
+                  }
+                  Write-Warning "checksum mismatch on attempt $attempt from $u"
+                }
+                catch {
+                  Write-Warning "download failed (attempt $attempt): $u ($($_.Exception.Message))"
+                }
+              }
+              if (-not $downloaded -and $attempt -lt 3) { Start-Sleep -Seconds (3 * $attempt) }
+            }
+            if (-not $downloaded) { throw "Could not download verified ExifTool $ver from any mirror" }
           }
-          if (-not $ok) { throw "Could not download ExifTool $ver from any mirror" }
+
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
           if ($hash -ne $sha) { throw "ExifTool checksum mismatch: expected $sha got $hash" }
           $dest = Join-Path $env:RUNNER_TEMP "exiftool"
-          Expand-Archive $zip -DestinationPath $dest
+          Expand-Archive $zip -DestinationPath $dest -Force
           $root = Get-ChildItem $dest -Directory | Select-Object -First 1
           if (-not $root) { $root = Get-Item $dest }
           $exe = Get-ChildItem $root.FullName -Filter "exiftool*.exe" | Select-Object -First 1
@@ -82,6 +120,7 @@ jobs:
           $final = Join-Path $root.FullName "exiftool.exe"
           if ($exe.FullName -ne $final) { Move-Item $exe.FullName $final -Force }
           & $final -ver
+          if ($LASTEXITCODE -ne 0) { throw "exiftool -ver failed with exit code $LASTEXITCODE" }
           "GPHOTOS_TEST_EXIFTOOL=$final" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Test with coverage
