@@ -1,0 +1,17 @@
+[package]
+name = "gphotos-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "gptakeout"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+gphotos-core = { path = "../core" }
+
+[lints]
+workspace = true

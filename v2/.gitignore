@@ -1,0 +1,8 @@
+# Rust
+target/
+
+# Frontend
+apps/desktop/node_modules/
+apps/desktop/dist/
+apps/desktop/.vite/
+apps/desktop/coverage/

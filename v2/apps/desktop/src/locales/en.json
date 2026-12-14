@@ -1,0 +1,22 @@
+{
+  "app": {
+    "title": "Google Photos Takeout Organizer",
+    "subtitle": "Cross-platform v2 foundation — Rust core, Tauri 2, true RTL & light/dark themes."
+  },
+  "controls": {
+    "language": "Language",
+    "theme": "Theme",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark"
+  },
+  "steps": {
+    "source": "Source",
+    "options": "Options",
+    "run": "Run",
+    "summary": "Summary"
+  },
+  "status": {
+    "ready": "Workspace scaffold ready for v2 core integration."
+  }
+}
