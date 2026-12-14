@@ -24,10 +24,8 @@
          it from breaking TreatWarningsAsErrors builds. -->
     <NoWarn>$(NoWarn);CA1873</NoWarn>
 
-    <!-- Warnings-as-errors is opt-in per project (set in each .csproj) so the WinUI
-         App's generated code doesn't break the build. Flip CoreWarningsAsErrors to
-         tighten Core/Cli/Tests once the analyzer backlog is clean. -->
-    <CoreWarningsAsErrors>false</CoreWarningsAsErrors>
+    <!-- TreatWarningsAsErrors is enabled per project on Core, Cli, and Tests so the
+         WinUI App's generated code doesn't break the build. -->
   </PropertyGroup>
 
 </Project>
