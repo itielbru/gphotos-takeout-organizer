@@ -10,8 +10,6 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
-using Windows.Storage.Pickers;
-using WinRT.Interop;
 
 namespace GPhotosTakeout.App;
 
@@ -83,8 +81,6 @@ public sealed partial class MainWindow : Window
         AppHeader.Margin = new Thickness(0, 0, rightLogical, 0);
     }
 
-    private nint Hwnd => WindowNative.GetWindowHandle(this);
-
     private void OnRemoveZip(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: string path })
@@ -93,10 +89,9 @@ public sealed partial class MainWindow : Window
 
     private async void OnAddZips(object sender, RoutedEventArgs e)
     {
-        // Windows.Storage.Pickers.FileOpenPicker crashes the process (0xc000027b) when it returns
-        // more than one file (#99), so this uses the Windows App SDK picker instead.
-        var picker = new Microsoft.Windows.Storage.Pickers.FileOpenPicker(
-            Microsoft.UI.Win32Interop.GetWindowIdFromWindow(Hwnd));
+        // Legacy WinRT FileOpenPicker crashes (0xc000027b) on multi-select (#99);
+        // all pickers use the Windows App SDK picker instead.
+        var picker = new Microsoft.Windows.Storage.Pickers.FileOpenPicker(AppWindow.Id);
         picker.FileTypeFilter.Add(".zip");
         picker.SuggestedStartLocation = Microsoft.Windows.Storage.Pickers.PickerLocationId.Downloads;
 
@@ -128,10 +123,8 @@ public sealed partial class MainWindow : Window
 
     private async void OnChooseOutput(object sender, RoutedEventArgs e)
     {
-        var picker = new FolderPicker();
-        InitializeWithWindow.Initialize(picker, Hwnd);
-        picker.FileTypeFilter.Add("*");
-        picker.SuggestedStartLocation = PickerLocationId.Desktop;
+        var picker = new Microsoft.Windows.Storage.Pickers.FolderPicker(AppWindow.Id);
+        picker.SuggestedStartLocation = Microsoft.Windows.Storage.Pickers.PickerLocationId.Desktop;
 
         var folder = await picker.PickSingleFolderAsync();
         if (folder is not null)
@@ -218,9 +211,8 @@ public sealed partial class MainWindow : Window
 
     private async void OnExportReport(object sender, RoutedEventArgs e)
     {
-        var picker = new FileSavePicker();
-        InitializeWithWindow.Initialize(picker, Hwnd);
-        picker.SuggestedStartLocation = PickerLocationId.Desktop;
+        var picker = new Microsoft.Windows.Storage.Pickers.FileSavePicker(AppWindow.Id);
+        picker.SuggestedStartLocation = Microsoft.Windows.Storage.Pickers.PickerLocationId.Desktop;
         picker.SuggestedFileName = "gphotos-report";
         picker.FileTypeChoices.Add("CSV", CsvExt);
         picker.FileTypeChoices.Add("JSON", JsonExt);
