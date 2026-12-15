@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
-use chrono::{DateTime, NaiveDate, NaiveDateTime, TimeZone, Utc};
+use chrono::{DateTime, NaiveDate, NaiveDateTime, Offset, TimeZone, Utc};
 use chrono_tz::Tz;
 use tzf_rs::DefaultFinder;
 
@@ -321,12 +321,36 @@ impl TimezoneResolver {
         utc_naive: NaiveDateTime,
         geo: Option<&TakeoutGeo>,
     ) -> NaiveDateTime {
+        self.resolve_local_with_offset(utc_naive, geo).0
+    }
+
+    /// Converts a UTC `NaiveDateTime` into `(local_naive, offset_seconds)`.
+    #[must_use]
+    pub fn resolve_local_with_offset(
+        &self,
+        utc_naive: NaiveDateTime,
+        geo: Option<&TakeoutGeo>,
+    ) -> (NaiveDateTime, i32) {
         let utc_dt = Utc.from_utc_datetime(&utc_naive);
         match self.resolve_zone(geo) {
-            Some(tz) => utc_dt.with_timezone(&tz).naive_local(),
-            None => utc_naive,
+            Some(tz) => {
+                let local = utc_dt.with_timezone(&tz);
+                let offset_secs = local.offset().fix().local_minus_utc();
+                (local.naive_local(), offset_secs)
+            }
+            None => (utc_naive, 0),
         }
     }
+}
+
+/// Formats a UTC offset in seconds as `+HH:MM` or `-HH:MM`.
+#[must_use]
+pub fn format_offset_seconds(offset_secs: i32) -> String {
+    let sign = if offset_secs < 0 { '-' } else { '+' };
+    let abs = offset_secs.unsigned_abs();
+    let hours = abs / 3600;
+    let mins = (abs % 3600) / 60;
+    format!("{sign}{hours:02}:{mins:02}")
 }
 
 #[cfg(test)]

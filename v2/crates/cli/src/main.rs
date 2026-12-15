@@ -5,9 +5,9 @@ use std::sync::Mutex;
 
 use clap::{Parser, ValueEnum};
 use gphotos_core::{
-    default_fallback_time_zone, expand_input_paths, validate_auxiliary_path, write_report_csv,
-    write_report_json, AlbumStrategy, DuplicateHandling, OutputStructure, ProcessingOptions,
-    ProcessingPipeline, ProcessingProgress,
+    default_fallback_time_zone, expand_input_paths, locate_exiftool, validate_auxiliary_path,
+    write_report_csv, write_report_json, AlbumStrategy, DuplicateHandling, OutputStructure,
+    ProcessingOptions, ProcessingPipeline, ProcessingProgress,
 };
 
 // Exit codes matching v1: 0 ok, 1 completed with errors, 2 invalid options, 3 cancelled.
@@ -110,9 +110,17 @@ struct Cli {
     #[arg(long)]
     no_exif_fallback: bool,
 
+    /// Explicit path to exiftool executable (auto-detected otherwise).
+    #[arg(long)]
+    exiftool: Option<PathBuf>,
+
     /// CPU-bound worker parallelism.
     #[arg(long)]
     cpu: Option<usize>,
+
+    /// Concurrent ExifTool processes.
+    #[arg(long)]
+    exif_parallel: Option<usize>,
 
     /// Plan and report only; write no media files.
     #[arg(long)]
@@ -130,7 +138,11 @@ impl Cli {
         all
     }
 
-    fn build_options(&self, resolved_zips: Vec<String>) -> ProcessingOptions {
+    fn build_options(
+        &self,
+        resolved_zips: Vec<String>,
+        exiftool_path: Option<String>,
+    ) -> ProcessingOptions {
         let mut opts = ProcessingOptions {
             input_zips: resolved_zips,
             output_directory: self.output.to_string_lossy().into_owned(),
@@ -138,6 +150,7 @@ impl Cli {
             album_strategy: self.albums.into(),
             duplicate_handling: self.duplicates.into(),
             fallback_time_zone: self.timezone.clone().or_else(default_fallback_time_zone),
+            exiftool_path,
             write_metadata: !self.no_metadata,
             use_exif_fallback: !self.no_exif_fallback,
             dry_run: self.dry_run,
@@ -145,6 +158,9 @@ impl Cli {
         };
         if let Some(cpu) = self.cpu {
             opts.cpu_parallelism = cpu.max(1);
+        }
+        if let Some(ep) = self.exif_parallel {
+            opts.exiftool_parallelism = ep.max(1);
         }
         opts
     }
@@ -185,7 +201,23 @@ fn run_cli(cli: &Cli) -> u8 {
         .iter()
         .map(|p| p.to_string_lossy().into_owned())
         .collect();
-    let options = cli.build_options(resolved_zips);
+    let exiftool_path = if cli.no_metadata {
+        None
+    } else if let Some(ref explicit) = cli.exiftool {
+        if explicit.is_file() {
+            Some(explicit.to_string_lossy().into_owned())
+        } else {
+            eprintln!(
+                "Warning: ExifTool not found at '{}'; continuing without metadata.",
+                explicit.display()
+            );
+            None
+        }
+    } else {
+        locate_exiftool().map(|p| p.to_string_lossy().into_owned())
+    };
+
+    let options = cli.build_options(resolved_zips, exiftool_path);
 
     if let Some(ref report_path) = cli.report {
         if let Err(err) = validate_auxiliary_path(&options.input_zips, report_path) {
@@ -204,10 +236,9 @@ fn run_cli(cli: &Cli) -> u8 {
         options.input_zips.len(),
         options.output_directory
     );
-    if options.write_metadata {
-        eprintln!(
-            "Note: ExifTool metadata writing is not wired into v2 yet (organizing and dating only; pass --no-metadata to silence)."
-        );
+    match options.exiftool_path.as_deref() {
+        Some(path) if options.write_metadata => println!("  metadata: on ({path})"),
+        _ => println!("  metadata: off"),
     }
     println!();
 
@@ -331,7 +362,7 @@ mod tests {
         ])
         .expect("CLI args should parse");
 
-        let opts = cli.build_options(vec!["takeout-001.zip".to_string()]);
+        let opts = cli.build_options(vec!["takeout-001.zip".to_string()], None);
         assert_eq!(opts.input_zips, vec!["takeout-001.zip"]);
         assert_eq!(opts.output_directory, "out");
         assert_eq!(opts.album_strategy, AlbumStrategy::JsonManifest);

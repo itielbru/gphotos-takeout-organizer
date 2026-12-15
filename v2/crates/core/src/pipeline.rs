@@ -3,16 +3,20 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Condvar, Mutex};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
+use chrono::{DateTime, NaiveDateTime, Utc};
 use rayon::prelude::*;
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 use crate::albums::{copy_album_entry, link_album_entry, AlbumManifestCollector};
 use crate::archive::{hex_upper, ArchiveError, TakeoutArchiveReader};
-use crate::dates::{resolve_date, DateSource, ResolvedDate, TimezoneResolver};
+use crate::dates::{
+    format_offset_seconds, resolve_date, DateSource, ResolvedDate, TimezoneResolver,
+};
 use crate::exif_reader::try_read_exif_date;
+use crate::exiftool::{ExifMetadata, ExifToolPool};
 use crate::journal::ResumeJournal;
 use crate::matching::{is_media, match_entries};
 use crate::models::{
@@ -268,6 +272,8 @@ impl ProcessingPipeline {
         let outcomes: Mutex<Vec<FileOutcome>> = Mutex::new(Vec::with_capacity(media.len()));
         let error_messages: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
+        let exif_pool = start_exif_pool_or_none(options, &counters, &error_messages);
+
         let work = |m: &MatchResult| {
             if is_cancelled(cancel) {
                 return;
@@ -291,6 +297,7 @@ impl ProcessingPipeline {
                 &tz,
                 &dedup,
                 &album_manifest,
+                exif_pool.as_ref(),
                 &counters,
             ) {
                 Ok(out) => {
@@ -367,6 +374,16 @@ impl ProcessingPipeline {
             }
         }
 
+        if let Some(pool) = exif_pool {
+            let exif_errors = pool.drain_errors();
+            if !exif_errors.trim().is_empty() {
+                counters.errors.fetch_add(1, Ordering::Relaxed);
+                if let Ok(mut msgs) = error_messages.lock() {
+                    msgs.push(format!("ExifTool reported issues:\n{}", exif_errors.trim()));
+                }
+            }
+        }
+
         Ok(ProcessingReport {
             total_media: media.len(),
             skipped_non_media,
@@ -384,6 +401,34 @@ impl ProcessingPipeline {
     }
 }
 
+fn start_exif_pool_or_none(
+    options: &ProcessingOptions,
+    counters: &Counters,
+    error_messages: &Mutex<Vec<String>>,
+) -> Option<ExifToolPool> {
+    if !options.write_metadata || options.dry_run {
+        return None;
+    }
+    let path = options
+        .exiftool_path
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())?;
+    let timeout = Duration::from_secs(options.exiftool_timeout_secs.max(1));
+    match ExifToolPool::start(path, options.exiftool_parallelism, timeout) {
+        Ok(pool) => Some(pool),
+        Err(err) => {
+            counters.errors.fetch_add(1, Ordering::Relaxed);
+            if let Ok(mut msgs) = error_messages.lock() {
+                msgs.push(format!(
+                    "ExifTool failed to start ({err}). Files were organized and dated without embedded metadata."
+                ));
+            }
+            None
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn process_one(
     m: &MatchResult,
@@ -393,6 +438,7 @@ fn process_one(
     tz: &TimezoneResolver,
     dedup: &HashDeduplicator,
     album_manifest: &AlbumManifestCollector,
+    exif_pool: Option<&ExifToolPool>,
     counters: &Counters,
 ) -> Result<FileOutcome, PipelineError> {
     let media = &m.media;
@@ -415,7 +461,7 @@ fn process_one(
         Some(&folder),
         media.last_write_utc,
     );
-    let mut local_date = localize_date(resolved, json.as_ref(), tz);
+    let (mut local_date, mut utc_date, mut offset) = compute_times(resolved, json.as_ref(), tz);
 
     let is_special = classify_special_folder(&folder) != SpecialFolder::None;
     if is_special {
@@ -460,7 +506,7 @@ fn process_one(
                 Some(&folder),
                 media.last_write_utc,
             );
-            local_date = localize_date(resolved, json.as_ref(), tz);
+            (local_date, utc_date, offset) = compute_times(resolved, json.as_ref(), tz);
             dest = build_destination_path(output_root, options.output_structure, media, local_date);
             outcome.date_source = resolved.source.as_str().map(str::to_string);
             outcome.destination_path = Some(dest.to_string_lossy().into_owned());
@@ -488,6 +534,18 @@ fn process_one(
             }
             Claim::Duplicate(None) | Claim::Owner => match move_unique(&temp_path, &dest) {
                 Ok(final_dest) => {
+                    // Tag BEFORE publishing the owner path so album copies/hardlinks
+                    // always receive the tagged bytes (v1.3.3 #32 guarantee).
+                    tag_file(
+                        &mut outcome,
+                        &final_dest,
+                        json.as_ref(),
+                        local_date,
+                        utc_date,
+                        offset.as_deref(),
+                        exif_pool,
+                        counters,
+                    );
                     dedup.publish(&extract.content_hash, final_dest.clone());
                     if is_album_copy {
                         materialize_album_entry(
@@ -511,6 +569,16 @@ fn process_one(
     }
 
     let final_dest = move_unique(&temp_path, &dest)?;
+    tag_file(
+        &mut outcome,
+        &final_dest,
+        json.as_ref(),
+        local_date,
+        utc_date,
+        offset.as_deref(),
+        exif_pool,
+        counters,
+    );
     if is_album_copy {
         materialize_album_entry(
             options,
@@ -525,20 +593,81 @@ fn process_one(
     Ok(outcome)
 }
 
-fn localize_date(
+#[allow(clippy::too_many_arguments)]
+fn tag_file(
+    outcome: &mut FileOutcome,
+    final_dest: &Path,
+    json: Option<&TakeoutJson>,
+    local_date: Option<NaiveDateTime>,
+    utc_date: Option<DateTime<Utc>>,
+    offset: Option<&str>,
+    exif_pool: Option<&ExifToolPool>,
+    counters: &Counters,
+) {
+    let Some(pool) = exif_pool else {
+        return;
+    };
+    let meta = build_metadata(json, local_date, utc_date, offset);
+    if meta.is_empty() {
+        return;
+    }
+    match pool.write(final_dest, &meta) {
+        Ok(()) => {
+            counters.metadata_written.fetch_add(1, Ordering::Relaxed);
+            outcome.metadata_written = true;
+        }
+        Err(err) => {
+            outcome.error = Some(err.to_string());
+        }
+    }
+}
+
+fn build_metadata(
+    json: Option<&TakeoutJson>,
+    local_date: Option<NaiveDateTime>,
+    utc_date: Option<DateTime<Utc>>,
+    offset: Option<&str>,
+) -> ExifMetadata {
+    let geo = json.and_then(TakeoutJson::best_geo);
+    ExifMetadata {
+        date_taken_local: local_date,
+        date_taken_utc: utc_date,
+        offset: offset.map(str::to_string),
+        latitude: geo.map(|g| g.latitude),
+        longitude: geo.map(|g| g.longitude),
+        altitude: geo.filter(|g| g.altitude != 0.0).map(|g| g.altitude),
+        description: json
+            .and_then(|j| j.description.as_deref())
+            .filter(|d| !d.trim().is_empty())
+            .map(str::to_string),
+        favorited: json.is_some_and(|j| j.favorited),
+    }
+}
+
+fn compute_times(
     resolved: ResolvedDate,
     json: Option<&TakeoutJson>,
     tz: &TimezoneResolver,
-) -> Option<chrono::NaiveDateTime> {
-    let dt = resolved.value?;
+) -> (Option<NaiveDateTime>, Option<DateTime<Utc>>, Option<String>) {
+    let Some(dt) = resolved.value else {
+        return (None, None, None);
+    };
     if !resolved.has_value() {
-        return None;
+        return (None, None, None);
     }
-    if resolved.is_utc {
-        Some(tz.resolve_local(dt, json.and_then(TakeoutJson::best_geo)))
+    if !resolved.is_utc {
+        let utc_fallback = DateTime::<Utc>::from_naive_utc_and_offset(dt, Utc);
+        return (Some(dt), Some(utc_fallback), None);
+    }
+    let geo = json.and_then(TakeoutJson::best_geo);
+    let (local, offset_secs) = tz.resolve_local_with_offset(dt, geo);
+    let utc = DateTime::<Utc>::from_naive_utc_and_offset(dt, Utc);
+    let offset = if offset_secs == 0 && geo.is_none() {
+        None
     } else {
-        Some(dt)
-    }
+        Some(format_offset_seconds(offset_secs))
+    };
+    (Some(local), Some(utc), offset)
 }
 
 fn materialize_album_entry(

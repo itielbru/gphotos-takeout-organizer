@@ -2,12 +2,15 @@ pub mod albums;
 pub mod archive;
 pub mod dates;
 pub mod exif_reader;
+pub mod exiftool;
 pub mod journal;
 pub mod matching;
 pub mod models;
 pub mod paths;
 pub mod pipeline;
 pub mod report;
+
+pub use exiftool::{locate_exiftool, ExifMetadata, ExifToolError, ExifToolPool};
 
 pub use models::{
     default_fallback_time_zone, AlbumStrategy, DuplicateHandling, FileOutcome, MatchKind,

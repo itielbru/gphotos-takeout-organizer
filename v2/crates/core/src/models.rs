@@ -40,10 +40,13 @@ pub struct ProcessingOptions {
     pub album_strategy: AlbumStrategy,
     pub duplicate_handling: DuplicateHandling,
     pub fallback_time_zone: Option<String>,
+    pub exiftool_path: Option<String>,
     pub write_metadata: bool,
     pub use_exif_fallback: bool,
     pub dry_run: bool,
     pub cpu_parallelism: usize,
+    pub exiftool_parallelism: usize,
+    pub exiftool_timeout_secs: u64,
 }
 
 impl Default for ProcessingOptions {
@@ -55,12 +58,15 @@ impl Default for ProcessingOptions {
             album_strategy: AlbumStrategy::Shortcut,
             duplicate_handling: DuplicateHandling::KeepBest,
             fallback_time_zone: default_fallback_time_zone(),
+            exiftool_path: None,
             write_metadata: true,
             use_exif_fallback: true,
             dry_run: false,
             cpu_parallelism: std::thread::available_parallelism()
                 .map(std::num::NonZeroUsize::get)
                 .unwrap_or(4),
+            exiftool_parallelism: 2,
+            exiftool_timeout_secs: 300,
         }
     }
 }

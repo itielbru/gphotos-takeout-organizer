@@ -173,6 +173,7 @@ fn all_shared_golden_parity_cases_pass() {
             use_exif_fallback: expected.options.use_exif_fallback,
             dry_run: expected.options.dry_run,
             cpu_parallelism: 1,
+            ..ProcessingOptions::default()
         };
 
         let report = ProcessingPipeline::run(&opts, None, None)
