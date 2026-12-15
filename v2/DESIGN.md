@@ -1,24 +1,91 @@
-# v2 Design System & Product Direction
+# DESIGN.md — GPhotos Takeout Organizer v2
 
-Source of truth for the **GPhotos Takeout Organizer v2** desktop UI (`Rust + Tauri 2 + React`, tracked in `#71`, `#108`, `#109`).
+> **Design System:** Vercel Geist × shadcn/ui (`New York / Vega` precision, crisp monochrome surfaces, 1px hairline structure, zero clutter)
+> **Platforms:** Windows (WebView2) & macOS (WKWebView) via Tauri 2 + React 19 + Tailwind CSS v4
+> **Locales:** English (`ltr`) & Hebrew (`rtl`) first-class, architected for Tier 1/Tier 2 expansion
 
-## Product Goal: Upgrade Every Aspect
+---
 
-v2 is not a literal 1:1 port of the WinUI 3 app. We preserve data-integrity guarantees and proven domain behavior (verified by `tests/parity/`), while upgrading the product across every dimension:
+## 1. Visual Philosophy & Product Direction
 
-- **Visual craft & UX:** Clean, approachable consumer UI (not a cluttered technical dashboard) with a Vercel Geist visual reference built on semantic shadcn/ui (Base UI) tokens.
-- **Themes:** Full **Light / Dark / System** theme support from day one (unlike v1's dark-only constraint), meeting WCAG AA contrast in every state.
-- **True Internationalization & RTL:** First-class English (LTR) and Hebrew (RTL) for preview, architected for Tier 1/Tier 2 locales via bundled JSON resources (`i18next`), CSS logical properties (`margin-inline`, `padding-inline`, `text-start`), mixed-direction Unicode filename isolation, and Geist + Noto/system script fallbacks.
-- **New capabilities built natively:**
-  - **Per-file results viewer (ROADMAP 3.2):** Virtualized summary table filterable by error, duplicate, and date source alongside CSV/JSON export.
-  - **Collapsible advanced options (ROADMAP 3.3):** CPU/ExifTool parallelism and EXIF-fallback controls tucked behind an expandable section so non-technical users stay uncluttered.
-  - **Cross-platform:** Windows (WebView2) and macOS (WKWebView) with native file/folder dialogs, keyboard shortcuts, and reduced-motion support.
+v2 is built fresh from first principles with all lessons learned from v1. It preserves every data-integrity guarantee of `gphotos-core` (verified against `tests/parity/`), while delivering a calm, high-craft consumer desktop experience inspired by **Vercel's Geist design language**:
 
-## Core Rules
+- **Stark clarity over decoration:** High-contrast monochrome surfaces, crisp `1px` borders, subtle elevation, generous whitespace, and restrained semantic accents only for state (success, warning, destructive).
+- **Approachable consumer flow:** 4 calm wizard steps (**Source → Options → Processing → Summary**). Default options fit 90% of libraries; power-user controls (`CPU/ExifTool parallelism`, `EXIF fallback`, `Resume`) live inside a collapsed native `<details>` disclosure.
+- **Invisible ExifTool:** Metadata embedding is a silent built-in engine capability. Never show technical "ExifTool detected" banners or leave `*_original` files; surface only plain-language recovery guidance if an unexpected failure occurs.
+- **Responsive down to `440px`:** Every header, stepper, option grid, and results table adapts smoothly to narrow windows without horizontal clipping or mid-word breaks (fixing the v1 440-DIP stepper/wrapping issue).
 
-1. **Semantic tokens only:** Colors, typography, spacing, radii, elevation, focus rings, and motion live in centralized CSS custom properties (`src/index.css`). Avoid hardcoded colors or bespoke duplicate controls.
-2. **Logical CSS properties only:** Never use physical `left`/`right` margins, paddings, or borders for layout flow; use logical `inline-start`/`inline-end` so RTL mirroring is automatic.
-3. **No hardcoded UI strings:** Every user-visible string, aria-label, and formatted error message comes from `src/locales/*.json`. Machine-readable report schemas and Rust error/event codes remain locale-independent.
-4. **Accessible by default:** Visible focus rings, full keyboard navigation, `prefers-reduced-motion` compliance, high-DPI clarity, and automated `axe-core` + visual regression checks on both WebView2 and WKWebView before broad rollout.
-5. **No preserving old compromises:** Known UX/engine limitations from v1 are fixed deliberately rather than replicated.
-6. **Invisible ExifTool:** Metadata writing is treated as a built-in engine capability, never exposed as technical jargon. ExifTool ships bundled inside the app/release, runs silently in the background (`CREATE_NO_WINDOW`, `-overwrite_original`, UTF-8 filenames/captions), leaves no `*_original` files, and shows no technical "ExifTool detected" banner — surfacing only a plain-language recovery message if a rare failure occurs.
+---
+
+## 2. Color Tokens (Vercel Geist — Light & Dark)
+
+All UI surfaces, borders, text, and controls MUST consume semantic CSS custom properties from `src/index.css` (`color-scheme: light dark`, `light-dark()` with `@media (prefers-color-scheme: dark)` fallback). Never hardcode hex values inside components.
+
+| Token | Light Mode (Geist White) | Dark Mode (Geist Obsidian) | Role |
+| --- | --- | --- | --- |
+| `--background` | `#fafafa` | `#000000` | App canvas |
+| `--card` | `#ffffff` | `#0a0a0a` | Primary card surfaces |
+| `--surface-subtle` | `#f4f4f5` | `#111111` | Recessed panels, dropzones, table headers, KPI tiles |
+| `--surface-hover` | `#f0f0f2` | `#1a1a1a` | Interactive hover surface |
+| `--border` | `#eaeaea` | `#262626` | Hairline dividers & card borders (`1px`) |
+| `--border-strong` | `#d4d4d8` | `#3a3a3a` | Emphasized inputs & hovered cards |
+| `--foreground` | `#0a0a0a` | `#ededed` | Primary headings & body copy |
+| `--muted-foreground` | `#666666` | `#a1a1a1` | Secondary labels & helper text (WCAG AA ≥ 4.5:1) |
+| `--primary` | `#0a0a0a` | `#ededed` | Primary buttons, active step, selected option ring |
+| `--primary-foreground` | `#ffffff` | `#0a0a0a` | Text/icons on `--primary` |
+| `--secondary` | `#ffffff` | `#141414` | Secondary outlined buttons |
+| `--secondary-foreground` | `#0a0a0a` | `#ededed` | Text/icons on `--secondary` |
+| `--focus-ring` | `#0070f3` | `#3291ff` | Keyboard `:focus-visible` outline (`2px` + `2px` offset) |
+| `--success` | `#0b7a3e` | `#46a758` | Completed badges, restored-date metrics |
+| `--success-soft` | `rgba(11, 122, 62, 0.10)` | `rgba(70, 167, 88, 0.15)` | Success pill surface |
+| `--warning` | `#a15c07` | `#f5a623` | Duplicate badges & notices |
+| `--warning-soft` | `rgba(161, 92, 7, 0.10)` | `rgba(245, 166, 35, 0.15)` | Warning pill surface |
+| `--destructive` | `#cb2431` | `#ff4d4f` | Error badges, remove/cancel destructive actions |
+| `--destructive-soft` | `rgba(203, 36, 49, 0.10)` | `rgba(255, 77, 79, 0.15)` | Error banner/pill surface |
+
+---
+
+## 3. Typography & Hierarchy
+
+- **Sans stack:** `"Geist", "Inter", "Rubik", "Heebo", "Noto Sans Hebrew", system-ui, -apple-system, sans-serif`
+- **Monospace stack (paths, filenames, counters):** `"Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`
+- **Scale:**
+  - App title (`<h1>`): `1.25rem` (`20px`), weight `600`, tracking `-0.025em`
+  - Step title (`<h2>`): `1.0625rem` (`17px`), weight `600`, tracking `-0.02em`
+  - Section/Group label (`<h3>`): `0.8125rem` (`13px`), weight `500`, `--muted-foreground`
+  - Body / controls: `0.875rem` (`14px`), line-height `1.5`
+  - Captions / metadata / table cells: `0.75rem` (`12px`), never smaller than `12px`
+- **Numbers:** Always use `font-variant-numeric: tabular-nums` on counts, sizes, percentages, speed, and ETA so live updates never jitter.
+- **Mixed-direction paths/filenames:** Every filesystem path and filename MUST render inside `<span dir="ltr" className="bidi-path">` (`unicode-bidi: isolate`) so Hebrew RTL layout never scrambles slashes, parentheses, or extensions.
+
+---
+
+## 4. Spacing, Geometry & Elevation
+
+- **Container:** Centered `max-w-4xl` (`896px`), responsive horizontal padding (`16px` narrow → `24px` wide).
+- **Radii:**
+  - Cards & containers: `10px` (`--radius-card`)
+  - Buttons, inputs, option cards: `8px` (`--radius-control`)
+  - Badges & progress tracks: `9999px` (`--radius-pill`)
+- **Borders & Shadows:** `1px solid var(--border)` is the primary hierarchy mechanism (Vercel signature). Cards use ultra-subtle shadow (`0 1px 2px rgba(0,0,0,0.04)` in light mode, `none` in dark mode).
+- **Targets:** Every clickable button/control has `min-block-size: 36px` (well above WCAG 2.5.8 `24×24px`).
+
+---
+
+## 5. Layout, RTL & Accessibility Rules (Do's & Don'ts)
+
+### Do
+- Use **CSS logical properties** (`padding-inline`, `margin-inline`, `text-start`, `border-inline-start`, `inset-inline-start`) so English LTR and Hebrew RTL mirror automatically.
+- Keep **all user-visible copy** in `src/locales/en.json` and `src/locales/he.json` (zero hardcoded UI text).
+- Update `document.title` when changing step or language (`<Step> | <App Name>`).
+- Use native semantic HTML: `<header>`, `<nav aria-label="...">`, `<main>`, `<details>/<summary>` for collapsible Advanced Options, `<table>` with `<caption>` and `<th scope="col">` for results, `aria-live="polite"` for live progress announcements.
+- Keep `prefers-reduced-motion: reduce` honoring instant transitions.
+- Support full keyboard navigation and visible `:focus-visible` rings (`outline: 2px solid var(--focus-ring); outline-offset: 2px`).
+
+### Don't
+- **Never** add decorative gradients, glassmorphism blur, neon glows, or visual noise that contradicts Vercel's calm monochrome restraint.
+- **Never** hardcode `left`/`right` margins, paddings, or text alignment for flow layout.
+- **Never** put headings (`<h2>`/`<h3>`) inside `<summary>` (breaks screen reader button semantics).
+- **Never** expose "ExifTool" technical jargon in normal UI states.
+- **Never** allow the stepper or header to clip horizontally at `440px` width — use a responsive 2×2 / 4-column grid.
+- **Never** render tens of thousands of DOM rows directly — virtualize the per-file results table with `@tanstack/react-virtual` and switch to stacked cards via `@container` queries when narrow.

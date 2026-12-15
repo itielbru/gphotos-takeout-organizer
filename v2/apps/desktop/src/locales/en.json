@@ -1,7 +1,9 @@
 {
   "app": {
     "title": "Google Photos Takeout Organizer",
-    "subtitle": "Cross-platform v2 foundation — Rust core, Tauri 2, true RTL & light/dark themes."
+    "subtitle": "Organize your Google Photos exports cleanly with accurate dates, locations, and albums.",
+    "skipToContent": "Skip to main content",
+    "previewBadge": "Browser Preview"
   },
   "controls": {
     "language": "Language",
@@ -10,13 +12,174 @@
     "themeLight": "Light",
     "themeDark": "Dark"
   },
+  "stepper": {
+    "ariaLabel": "Setup progress"
+  },
   "steps": {
-    "source": "Source",
+    "source": "Select files",
     "options": "Options",
-    "run": "Run",
+    "run": "Processing",
     "summary": "Summary"
   },
-  "status": {
-    "ready": "Workspace scaffold ready for v2 core integration."
+  "source": {
+    "title": "Select your Takeout exports",
+    "description": "Drop one or more Google Takeout ZIP archives — or a folder containing them — and choose where to save the organized library.",
+    "dropTitle": "Drop ZIP archives or folders here",
+    "dropActive": "Release to add files",
+    "dropSubtitle": "Folders are scanned automatically to find every Takeout ZIP inside.",
+    "chooseZips": "Choose ZIP files",
+    "chooseFolder": "Choose folder",
+    "selectedHeading": "Selected archives ({{count}})",
+    "clearAll": "Clear all",
+    "removeFile": "Remove {{name}}",
+    "emptyList": "No archives selected yet.",
+    "ignoredNotice_one": "Skipped 1 item that was not a ZIP archive.",
+    "ignoredNotice_other": "Skipped {{count}} items that were not ZIP archives.",
+    "outputLabel": "Destination folder",
+    "outputPlaceholder": "Choose a folder where organized photos will be saved",
+    "chooseOutput": "Browse",
+    "validationNoZips": "Add at least one Takeout ZIP archive to continue.",
+    "validationNoOutput": "Choose a destination folder to continue.",
+    "continue": "Continue"
+  },
+  "options": {
+    "title": "How should we organize your library?",
+    "description": "The defaults work cleanly for most libraries. Adjust any option below before starting.",
+    "structureLabel": "Folder layout",
+    "structure": {
+      "YearMonth": {
+        "title": "Year / Month",
+        "description": "2024/07 — cleanest timeline layout"
+      },
+      "Albums": {
+        "title": "By Album",
+        "description": "Group directly into album folders"
+      },
+      "Flat": {
+        "title": "Single Folder",
+        "description": "All photos and videos in one folder"
+      }
+    },
+    "duplicatesLabel": "Duplicate files",
+    "duplicates": {
+      "KeepBest": {
+        "title": "Skip duplicates",
+        "description": "Keep one clean copy of identical files"
+      },
+      "KeepAll": {
+        "title": "Keep everything",
+        "description": "Preserve every copy without filtering"
+      }
+    },
+    "albumsLabel": "Album organization",
+    "albums": {
+      "Shortcut": {
+        "title": "Shortcuts / Links",
+        "description": "Browse albums without duplicating storage"
+      },
+      "Duplicate": {
+        "title": "Full copies",
+        "description": "Copy each photo into its album folder"
+      },
+      "JsonManifest": {
+        "title": "Album list file",
+        "description": "Save a lightweight albums.json index"
+      },
+      "Nothing": {
+        "title": "Skip albums",
+        "description": "Organize strictly by timeline"
+      }
+    },
+    "dryRunLabel": "Preview only (Dry Run)",
+    "dryRunDescription": "Scan archives and build a full report without writing or copying files.",
+    "advancedTitle": "Advanced options",
+    "advancedHint": "Metadata controls, speed tuning, and timezone fallback",
+    "writeMetadataLabel": "Embed dates, GPS & captions into files",
+    "writeMetadataDescription": "Restores accurate capture metadata directly inside photos and videos silently in the background.",
+    "metadataUnavailable": "Metadata embedding is currently unavailable in this environment. Files will still be organized by date and folder.",
+    "exifFallbackLabel": "Use embedded camera date when JSON is missing",
+    "exifFallbackDescription": "Reads the original camera timestamp inside the file before falling back to filename patterns.",
+    "cpuParallelismLabel": "Processing threads",
+    "exifParallelismLabel": "Background metadata workers",
+    "timezoneLabel": "Fallback timezone (IANA)",
+    "timezoneHint": "Used only when a photo has no GPS location to infer its local timezone.",
+    "back": "Back",
+    "start": "Start organizing",
+    "startDryRun": "Start preview run"
+  },
+  "run": {
+    "title": "Organizing your library",
+    "titleDryRun": "Running preview scan",
+    "description": "Dates, locations, and folders are processed quietly in the background.",
+    "progressLabel": "Processing progress",
+    "phases": {
+      "Indexing": "Scanning archives",
+      "Matching": "Matching photos with metadata",
+      "Processing": "Organizing files & restoring dates",
+      "Albums": "Finalizing albums",
+      "Complete": "Finalizing report"
+    },
+    "currentFile": "Current file:",
+    "processed": "Processed",
+    "speed": "Speed",
+    "speedUnit": "{{rate}} / sec",
+    "eta": "Estimated left",
+    "errorsCount": "{{count}} errors",
+    "cancel": "Cancel run",
+    "cancelling": "Cancelling safely...",
+    "errorTitle": "Could not complete processing",
+    "backToOptions": "Back to options"
+  },
+  "summary": {
+    "title": "Organization complete",
+    "titleDryRun": "Preview complete",
+    "titleCancelled": "Run cancelled",
+    "description": "Your library is ready in the destination folder.",
+    "descriptionDryRun": "No files were written. Review the planned results below.",
+    "descriptionCancelled": "Stopped safely. Any files already processed are listed below.",
+    "openFolder": "Open folder",
+    "exportCsv": "Export CSV",
+    "exportJson": "Export JSON",
+    "exportSuccess": "Report saved.",
+    "exportError": "Could not save report: {{message}}",
+    "newRun": "Start new run",
+    "stats": {
+      "total": "Media files",
+      "metadata": "Metadata written",
+      "duplicates": "Duplicates skipped",
+      "errors": "Errors"
+    },
+    "viewerTitle": "Per-file results",
+    "viewerCaption": "Processed media file outcomes",
+    "searchLabel": "Search files",
+    "searchPlaceholder": "Search by filename, folder, or error...",
+    "dateSourceLabel": "Date source",
+    "dateSources": {
+      "all": "All date sources",
+      "Json": "Google JSON",
+      "Exif": "Embedded EXIF",
+      "Filename": "Filename",
+      "Modified": "Archive modified"
+    },
+    "filters": {
+      "all": "All ({{count}})",
+      "ok": "Organized ({{count}})",
+      "duplicate": "Duplicates ({{count}})",
+      "error": "Errors ({{count}})",
+      "unmatched": "No JSON ({{count}})"
+    },
+    "columns": {
+      "file": "File",
+      "destination": "Destination",
+      "dateSource": "Date source",
+      "status": "Status"
+    },
+    "status": {
+      "organized": "Organized",
+      "planned": "Planned",
+      "duplicate": "Duplicate",
+      "error": "Error"
+    },
+    "emptyResults": "No files match your current search or filter."
   }
 }
