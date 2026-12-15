@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+:root {
+  --surface-bg: #fafafa;
+  --surface-card: #ffffff;
+  --surface-subtle: #f4f4f5;
+  --border-default: #e4e4e7;
+  --text-primary: #09090b;
+  --text-muted: #52525b;
+  --accent: #0d7377;
+  --accent-foreground: #ffffff;
+  --focus-ring: #0d7377;
+}
+
+[data-theme="dark"] {
+  --surface-bg: #0a0a0a;
+  --surface-card: #111113;
+  --surface-subtle: #18181b;
+  --border-default: #27272a;
+  --text-primary: #fafafa;
+  --text-muted: #a1a1aa;
+  --accent: #14919b;
+  --accent-foreground: #ffffff;
+  --focus-ring: #2dd4bf;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] {
+    --surface-bg: #0a0a0a;
+    --surface-card: #111113;
+    --surface-subtle: #18181b;
+    --border-default: #27272a;
+    --text-primary: #fafafa;
+    --text-muted: #a1a1aa;
+    --accent: #14919b;
+    --accent-foreground: #ffffff;
+    --focus-ring: #2dd4bf;
+  }
+}
+
+body {
+  margin: 0;
+  background-color: var(--surface-bg);
+  color: var(--text-primary);
+  font-family:
+    "Geist", "Inter", "Rubik", "Noto Sans Hebrew", "Noto Sans", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

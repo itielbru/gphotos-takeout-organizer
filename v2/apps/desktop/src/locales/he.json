@@ -1,0 +1,22 @@
+{
+  "app": {
+    "title": "מארגן Google Photos Takeout",
+    "subtitle": "תשתית v2 חוצת-פלטפורמות — ליבת Rust, Tauri 2, תמיכת RTL מלאה וערכות נושא בהיר/כהה."
+  },
+  "controls": {
+    "language": "שפה",
+    "theme": "ערכת נושא",
+    "themeSystem": "מערכת",
+    "themeLight": "בהיר",
+    "themeDark": "כהה"
+  },
+  "steps": {
+    "source": "מקור",
+    "options": "הגדרות",
+    "run": "עיבוד",
+    "summary": "סיכום"
+  },
+  "status": {
+    "ready": "שלד סביבת העבודה מוכן לחיבור ליבת v2."
+  }
+}

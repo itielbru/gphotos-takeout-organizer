@@ -1,0 +1,79 @@
+name: v2 CI
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'v2/**'
+      - 'tests/parity/**'
+      - '.github/workflows/v2-ci.yml'
+  pull_request:
+    branches: [main, master]
+    paths:
+      - 'v2/**'
+      - 'tests/parity/**'
+      - '.github/workflows/v2-ci.yml'
+  workflow_dispatch:
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: v2/apps/desktop/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: v2/apps/desktop
+        run: npm ci
+
+      - name: Frontend typecheck
+        working-directory: v2/apps/desktop
+        run: npm run typecheck
+
+      - name: Frontend lint
+        working-directory: v2/apps/desktop
+        run: npm run lint
+
+      - name: Frontend tests
+        working-directory: v2/apps/desktop
+        run: npm test
+
+      - name: Build frontend dist (required by Tauri compile-time context)
+        working-directory: v2/apps/desktop
+        run: npm run build
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # stable
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: v2 -> target
+
+      - name: Check Rust formatting
+        working-directory: v2
+        run: cargo fmt --all -- --check
+
+      - name: Lint Rust workspace (clippy)
+        working-directory: v2
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Test Rust workspace
+        working-directory: v2
+        run: cargo test --workspace
