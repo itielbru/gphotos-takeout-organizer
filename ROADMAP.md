@@ -2,13 +2,15 @@
 
 [English](ROADMAP.md) · [עברית](ROADMAP.he.md)
 
-The path from the current release (v1.3.3) to a polished, finished product. Scope
-decisions baked into this roadmap: the product stays **Windows-only**, and distribution
-stays **GitHub Releases** (no Store for now). Releases are unsigned: SignPath Foundation
-declined the application on 2026-09-22 and welcomes a reapplication once the project has
-broader public recognition (tracked in #41). The winget submission
-(microsoft/winget-pkgs#438719) was closed unmerged on 2026-10-23; the manifest stays in
-`installer/winget/`.
+The path from the current release (v1.3.6) through the final C#/WinUI 3 feature release
+(v1.4.0) and into the cross-platform Rust + Tauri 2 rewrite (#71, tracked under `v2/` via
+#106–#110). For the 1.x line, the product stays **Windows-only**, and distribution stays
+**GitHub Releases** (no Store for now). Releases are unsigned: SignPath Foundation declined
+the application on 2026-09-22 and welcomes a reapplication once the project has broader
+public recognition (tracked in #41). The winget submission (microsoft/winget-pkgs#438719)
+passed automated validation and was closed manually on 2026-10-23 after waiting a month for
+a moderator; the manifest stays in `installer/winget/` and is planned for resubmission after
+v1.4.0.
 
 Each item carries a priority (**P0** = correctness bug users can hit today,
 **P1** = important gap, **P2** = polish) and an acceptance criterion. Checkboxes track
@@ -91,17 +93,22 @@ Closing the gap between what the docs promise and what the pipeline actually run
   65 shipped with 2.1; 70 shipped after measuring 76.9% line coverage on `main`
   (CI cobertura report, 2026-12-13). The gate is `MIN_LINE` in `ci.yml`.
 
-## Phase 3 — App polish (target: v1.3.0)
+## Phase 3 — App polish (final 1.x feature release: v1.4.0)
 
-- [ ] **3.1 ViewModel testability** (P1) — extract pure logic (ETA formatting,
-  index↔enum mapping, phase translation) from `MainViewModel` into plain classes testable
-  on any OS; evaluate a windows-only VM test project on CI.
-- [ ] **3.2 Per-file results viewer** (P2) — a grid of file outcomes on the summary step,
-  filterable by error / duplicate / date source.
-- [ ] **3.3 Expose advanced options in the App** (P2) — CPU/ExifTool parallelism and the
-  EXIF-fallback toggle exist in the CLI but not in the wizard's options step.
-- [ ] **3.4 Accessibility & RTL audit** (P2) — keyboard navigation, screen-reader labels,
-  and a full RTL pass over the wizard.
+After v1.4.0 ships, the C#/WinUI 3 App enters maintenance and bugfix-only mode while new UI
+features are built natively in `v2/` (#71).
+
+- [ ] **3.1 ViewModel testability** (P1) — `ProgressText` (ETA + phase translation) is
+  extracted and tested; extract option index↔enum mapping in v1.4.0.
+- [ ] **3.2 Per-file results viewer** (P2) — moved to `v2/` (#109, part of #71).
+- [ ] **3.3 Expose advanced options in the App** (P2) — moved to `v2/` (#109, part of #71).
+- [ ] **3.4 Accessibility & RTL audit** (P2) — core fixes shipped in v1.3.5 (#84–#89) and
+  App confirmed dark-only by design (#90, #102); final screen verification planned on the
+  v1.4.0 draft build.
+- [ ] **3.5 Dropped folder ZIP scanning** (P1) — recursively scan folders dropped onto Step 1
+  for ZIP archives (#104).
+- [ ] **3.6 Windows App SDK picker unification** (P1) — migrate `FolderPicker` and
+  `FileSavePicker` to `Microsoft.Windows.Storage.Pickers`, matching #99 (#105).
 
 ## Phase 4 — Maintenance & finish line
 
