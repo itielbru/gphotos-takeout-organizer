@@ -86,7 +86,10 @@ fn writes_hebrew_filename_metadata_and_recovers_from_corrupt_file() {
                 "Takeout/Google Photos/Photos from 2023/corrupt.jpg.supplemental-metadata.json",
                 sidecar_simple.as_bytes(),
             ),
-            ("Takeout/Google Photos/Photos from 2023/טיול_אילת.jpg", &jpeg),
+            (
+                "Takeout/Google Photos/Photos from 2023/טיול_אילת.jpg",
+                &jpeg,
+            ),
             (
                 "Takeout/Google Photos/Photos from 2023/טיול_אילת.jpg.supplemental-metadata.json",
                 sidecar_hebrew.as_bytes(),

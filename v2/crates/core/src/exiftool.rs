@@ -612,6 +612,8 @@ mod tests {
         assert!(args.contains(&"QuickTimeUTC=1".to_string()));
         assert!(args.contains(&"-QuickTime:CreateDate=2023:08:15 12:00:00".to_string()));
         assert!(args.contains(&"-Keys:GPSCoordinates=+31.7683+035.2137/".to_string()));
-        assert!(!args.iter().any(|a| a.starts_with("-EXIF:ImageDescription=")));
+        assert!(!args
+            .iter()
+            .any(|a| a.starts_with("-EXIF:ImageDescription=")));
     }
 }
