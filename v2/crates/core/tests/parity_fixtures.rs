@@ -107,11 +107,11 @@ fn hash_file(path: &Path) -> String {
     hex_upper(&Sha256::digest(&bytes))
 }
 
-fn collect_files(root: &Path, cur: &Path, out: &mut Vec<PathBuf>) {
+fn collect_files(cur: &Path, out: &mut Vec<PathBuf>) {
     for entry in fs::read_dir(cur).expect("read_dir failed").flatten() {
         let path = entry.path();
         if path.is_dir() {
-            collect_files(root, &path, out);
+            collect_files(&path, out);
         } else {
             out.push(path);
         }
@@ -189,7 +189,7 @@ fn all_shared_golden_parity_cases_pass() {
 
         // 2. No file escaped above output_dir.
         let mut all_sandbox_files = Vec::new();
-        collect_files(&case_sandbox, &case_sandbox, &mut all_sandbox_files);
+        collect_files(&case_sandbox, &mut all_sandbox_files);
         for f in &all_sandbox_files {
             assert!(
                 f.starts_with(&output_dir),
@@ -239,7 +239,7 @@ fn all_shared_golden_parity_cases_pass() {
         // 4. Exact output file set & SHA-256 digests.
         let validate_albums = expected.albums_json.is_some();
         let mut out_files = Vec::new();
-        collect_files(&output_dir, &output_dir, &mut out_files);
+        collect_files(&output_dir, &mut out_files);
         let mut actual_map: BTreeMap<String, String> = BTreeMap::new();
         for f in out_files {
             let rel = relative_forward_slash(&output_dir, &f);
