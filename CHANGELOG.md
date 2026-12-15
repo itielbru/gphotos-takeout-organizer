@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-15
+
+Final feature release of the 1.x C#/WinUI 3 line before maintenance-only mode while v2 (#71) is developed.
+
+### Added
+- Dragging and dropping a folder onto Step 1 now scans it recursively for Takeout `.zip` archives off the UI thread, silently ignoring other files inside the folder and reporting folders that contain no ZIPs (#104, #112).
+- Shared language-independent golden parity fixture suite (13 cases under `tests/parity/`) verified against the .NET pipeline (#106, #115).
+
+### Changed
+- Output folder picker and report save picker now use `Microsoft.Windows.Storage.Pickers` (Windows App SDK), matching the v1.3.6 multi-ZIP picker fix and supporting elevated runs (#105, #113).
+- Extracted pure option index-to-enum mapping from `MainViewModel` into `GPhotosTakeout.Core` with unit tests (#114).
+- Hardened CI with SHA-pinned ExifTool caching/retries and `TreatWarningsAsErrors=true` on the test project (#103).
+- Recorded that the 1.x App is dark-only by design (#90, #102) and synced roadmap, landing pages, and accessibility checklist (#111).
+
 ## [1.3.6] - 2026-12-13
 
 ### Fixed
