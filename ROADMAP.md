@@ -2,8 +2,7 @@
 
 [English](ROADMAP.md) · [עברית](ROADMAP.he.md)
 
-The path from the current release (v1.3.6) through the final C#/WinUI 3 feature release
-(v1.4.0) and into the cross-platform Rust + Tauri 2 rewrite (#71, tracked under `v2/` via
+The path from the current release (v1.4.0 — the final C#/WinUI 3 feature release) and into the cross-platform Rust + Tauri 2 rewrite (#71, tracked under `v2/` via
 #106–#110). For the 1.x line, the product stays **Windows-only**, and distribution stays
 **GitHub Releases** (no Store for now). Releases are unsigned: SignPath Foundation declined
 the application on 2026-09-22 and welcomes a reapplication once the project has broader
@@ -98,17 +97,17 @@ Closing the gap between what the docs promise and what the pipeline actually run
 After v1.4.0 ships, the C#/WinUI 3 App enters maintenance and bugfix-only mode while new UI
 features are built natively in `v2/` (#71).
 
-- [ ] **3.1 ViewModel testability** (P1) — `ProgressText` (ETA + phase translation) is
-  extracted and tested; extract option index↔enum mapping in v1.4.0.
+- [x] **3.1 ViewModel testability** (P1) — `ProgressText` (ETA + phase translation) and
+  `OptionMapping` (index↔enum mapping) extracted to Core and unit-tested (#114).
 - [ ] **3.2 Per-file results viewer** (P2) — moved to `v2/` (#109, part of #71).
 - [ ] **3.3 Expose advanced options in the App** (P2) — moved to `v2/` (#109, part of #71).
 - [ ] **3.4 Accessibility & RTL audit** (P2) — core fixes shipped in v1.3.5 (#84–#89) and
   App confirmed dark-only by design (#90, #102); final screen verification planned on the
   v1.4.0 draft build.
-- [ ] **3.5 Dropped folder ZIP scanning** (P1) — recursively scan folders dropped onto Step 1
-  for ZIP archives (#104).
-- [ ] **3.6 Windows App SDK picker unification** (P1) — migrate `FolderPicker` and
-  `FileSavePicker` to `Microsoft.Windows.Storage.Pickers`, matching #99 (#105).
+- [x] **3.5 Dropped folder ZIP scanning** (P1) — recursively scan folders dropped onto Step 1
+  for ZIP archives (#104, #112).
+- [x] **3.6 Windows App SDK picker unification** (P1) — migrated `FolderPicker` and
+  `FileSavePicker` to `Microsoft.Windows.Storage.Pickers`, matching #99 (#105, #113).
 
 ## Phase 4 — Maintenance & finish line
 
