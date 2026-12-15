@@ -1,7 +1,7 @@
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 use gphotos_core::exif_reader::try_read_exif_date;
 use gphotos_core::{ProcessingOptions, ProcessingPipeline};
@@ -135,19 +135,30 @@ fn writes_hebrew_filename_metadata_and_recovers_from_corrupt_file() {
     );
 
     // Verify OffsetTimeOriginal, multiline Hebrew XMP description, and Rating via ExifTool read.
-    let output = Command::new(&exiftool)
-        .args([
-            "-charset",
-            "filename=utf8",
-            "-j",
-            "-OffsetTimeOriginal",
-            "-XMP-dc:Description",
-            "-XMP:Rating",
-        ])
-        .arg(&hebrew_out)
-        .output()
-        .expect("run exiftool readback");
-    assert!(output.status.success());
+    // Pass args via `-@ -` UTF-8 stdin so Windows argv code-page mangling cannot corrupt Hebrew paths.
+    let mut child = Command::new(&exiftool)
+        .args(["-@", "-"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn exiftool readback");
+    {
+        let mut stdin = child.stdin.take().expect("exiftool stdin");
+        let argfile = format!(
+            "-charset\nfilename=utf8\n-j\n-OffsetTimeOriginal\n-XMP-dc:Description\n-XMP:Rating\n{}\n",
+            hebrew_out.display()
+        );
+        stdin
+            .write_all(argfile.as_bytes())
+            .expect("write exiftool argfile");
+    }
+    let output = child.wait_with_output().expect("wait exiftool readback");
+    assert!(
+        output.status.success(),
+        "exiftool readback failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let json_text = String::from_utf8_lossy(&output.stdout);
     let parsed: serde_json::Value = serde_json::from_str(&json_text).expect("parse exiftool json");
     let entry = &parsed[0];
