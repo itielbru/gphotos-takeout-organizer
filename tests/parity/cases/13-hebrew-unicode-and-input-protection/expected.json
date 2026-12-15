@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "13-hebrew-unicode-and-input-protection",
+  "options": {
+    "inputZips": [
+      "takeout-001.zip"
+    ],
+    "outputStructure": "YearMonth",
+    "albumStrategy": "Nothing",
+    "duplicateHandling": "KeepBest",
+    "fallbackTimeZone": "Asia/Jerusalem",
+    "useExifFallback": true,
+    "dryRun": false
+  },
+  "report": {
+    "totalMedia": 2,
+    "skippedNonMedia": 0,
+    "matched": 2,
+    "unmatched": 0,
+    "duplicates": 0,
+    "metadataWritten": 0,
+    "specialFolderItems": 0,
+    "errors": 0,
+    "dryRun": false
+  },
+  "expectedFiles": [
+    {
+      "path": "ALL_PHOTOS/2023/2023-08/טיול_אילת.jpg",
+      "sha256": "2DB10E2C8725B6356DA1E8351E2B6C9AA67CE718191724792F14576754163FD5"
+    },
+    {
+      "path": "ALL_PHOTOS/2023/2023-08/safe_leaf.jpg",
+      "sha256": "32A44C03ECECEA830586B2C762F2EB8DAC478E0BDBD7459D695A656121CC7709"
+    }
+  ],
+  "absentPaths": [],
+  "expectedOutcomes": [
+    {
+      "fileName": "טיול_אילת.jpg",
+      "sourceFolder": "Takeout/Google Photos/תמונות מ-2023",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "safe_leaf.jpg",
+      "sourceFolder": "../..",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    }
+  ],
+  "albumsJson": null
+}

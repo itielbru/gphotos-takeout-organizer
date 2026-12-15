@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "01-multipart-cross-archive",
+  "options": {
+    "inputZips": [
+      "takeout-001.zip",
+      "takeout-002.zip"
+    ],
+    "outputStructure": "YearMonth",
+    "albumStrategy": "Shortcut",
+    "duplicateHandling": "KeepBest",
+    "fallbackTimeZone": "Asia/Jerusalem",
+    "useExifFallback": true,
+    "dryRun": false
+  },
+  "report": {
+    "totalMedia": 2,
+    "skippedNonMedia": 0,
+    "matched": 2,
+    "unmatched": 0,
+    "duplicates": 0,
+    "metadataWritten": 0,
+    "specialFolderItems": 0,
+    "errors": 0,
+    "dryRun": false
+  },
+  "expectedFiles": [
+    {
+      "path": "ALL_PHOTOS/2023/2023-08/IMG_001.jpg",
+      "sha256": "8FF10CB297E03EBC7CD6EB1687614EAADED9BF75CC7B4CEA06622059F251F0C8"
+    },
+    {
+      "path": "ALL_PHOTOS/2023/2023-08/IMG_002.jpg",
+      "sha256": "6DB2C9355FC58329D43EB4CB74FC2FD9A37536D317FFA923D459581BD507C1E8"
+    }
+  ],
+  "absentPaths": [],
+  "expectedOutcomes": [
+    {
+      "fileName": "IMG_001.jpg",
+      "sourceFolder": "Takeout/Google Photos/Photos from 2023",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "IMG_002.jpg",
+      "sourceFolder": "Takeout/Google Photos/Photos from 2023",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    }
+  ],
+  "albumsJson": null
+}

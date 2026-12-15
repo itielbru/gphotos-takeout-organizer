@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "id": "11-special-folders-and-nonmedia",
+  "options": {
+    "inputZips": [
+      "takeout-001.zip"
+    ],
+    "outputStructure": "YearMonth",
+    "albumStrategy": "Shortcut",
+    "duplicateHandling": "KeepBest",
+    "fallbackTimeZone": "Asia/Jerusalem",
+    "useExifFallback": true,
+    "dryRun": false
+  },
+  "report": {
+    "totalMedia": 5,
+    "skippedNonMedia": 2,
+    "matched": 5,
+    "unmatched": 0,
+    "duplicates": 0,
+    "metadataWritten": 0,
+    "specialFolderItems": 4,
+    "errors": 0,
+    "dryRun": false
+  },
+  "expectedFiles": [
+    {
+      "path": "ALL_PHOTOS/2023/2023-08/ok.jpg",
+      "sha256": "69C9740A300EFFD526117AF3B32E9F4617A4988F967F3C4281BF748D1DCA1E1C"
+    },
+    {
+      "path": "Archive/arch.jpg",
+      "sha256": "36E987E2B125A345E3E5C0B0169E5EBC00724F02BB672A9BF1F9DD80EB50C02B"
+    },
+    {
+      "path": "Trash/tr.jpg",
+      "sha256": "BF6880E872C275F910ABC6195BAD5D2C6219BA9DDA27554D9E6D6ED95FC40B4E"
+    },
+    {
+      "path": "Trash/bn.jpg",
+      "sha256": "7C133D71A5D4C0518C72A58E45BB15C63205956222B8C281486C28539C3E8C4B"
+    },
+    {
+      "path": "LockedFolder/lk.jpg",
+      "sha256": "1F814982208EDC26867DBAB7E5A1BB32B212C5FA5F17C7B65EF3149764E7AE80"
+    }
+  ],
+  "absentPaths": [
+    "ALL_PHOTOS/2023/2023-08/notes.txt",
+    "ALL_PHOTOS/2023/2023-08/README",
+    "Bin"
+  ],
+  "expectedOutcomes": [
+    {
+      "fileName": "ok.jpg",
+      "sourceFolder": "Takeout/Google Photos/Photos from 2023",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "arch.jpg",
+      "sourceFolder": "Takeout/Google Photos/Archive",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "tr.jpg",
+      "sourceFolder": "Takeout/Google Photos/Trash",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "bn.jpg",
+      "sourceFolder": "Takeout/Google Photos/Bin",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "lk.jpg",
+      "sourceFolder": "Takeout/Google Photos/Locked Folder",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    }
+  ],
+  "albumsJson": null
+}

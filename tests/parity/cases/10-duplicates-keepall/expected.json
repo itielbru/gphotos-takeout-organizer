@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "id": "10-duplicates-keepall",
+  "options": {
+    "inputZips": [
+      "takeout-001.zip"
+    ],
+    "outputStructure": "YearMonth",
+    "albumStrategy": "Nothing",
+    "duplicateHandling": "KeepAll",
+    "fallbackTimeZone": "Asia/Jerusalem",
+    "useExifFallback": true,
+    "dryRun": false
+  },
+  "report": {
+    "totalMedia": 3,
+    "skippedNonMedia": 0,
+    "matched": 3,
+    "unmatched": 0,
+    "duplicates": 0,
+    "metadataWritten": 0,
+    "specialFolderItems": 0,
+    "errors": 0,
+    "dryRun": false
+  },
+  "expectedFiles": [
+    {
+      "path": "ALL_PHOTOS/2023/2023-08/dup.jpg",
+      "sha256": "C223726F102AAAF6F934B90C2DE62B01D10BEDF59625D7A151D9F6DB9B9D8843"
+    },
+    {
+      "path": "ALL_PHOTOS/2023/2023-08/dup (1).jpg",
+      "sha256": "C223726F102AAAF6F934B90C2DE62B01D10BEDF59625D7A151D9F6DB9B9D8843"
+    },
+    {
+      "path": "ALL_PHOTOS/2023/2023-08/dup (2).jpg",
+      "sha256": "C223726F102AAAF6F934B90C2DE62B01D10BEDF59625D7A151D9F6DB9B9D8843"
+    }
+  ],
+  "absentPaths": [
+    "Albums"
+  ],
+  "expectedOutcomes": [
+    {
+      "fileName": "dup.jpg",
+      "sourceFolder": "Takeout/Google Photos/Photos from 2023",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "dup.jpg",
+      "sourceFolder": "Takeout/Google Photos/Album A",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "dup.jpg",
+      "sourceFolder": "Takeout/Google Photos/Album B",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    }
+  ],
+  "albumsJson": null
+}

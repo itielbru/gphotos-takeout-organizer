@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "07-albums-nothing",
+  "options": {
+    "inputZips": [
+      "takeout-001.zip"
+    ],
+    "outputStructure": "YearMonth",
+    "albumStrategy": "Nothing",
+    "duplicateHandling": "KeepBest",
+    "fallbackTimeZone": "Asia/Jerusalem",
+    "useExifFallback": true,
+    "dryRun": false
+  },
+  "report": {
+    "totalMedia": 2,
+    "skippedNonMedia": 0,
+    "matched": 2,
+    "unmatched": 0,
+    "duplicates": 1,
+    "metadataWritten": 0,
+    "specialFolderItems": 0,
+    "errors": 0,
+    "dryRun": false
+  },
+  "expectedFiles": [
+    {
+      "path": "ALL_PHOTOS/2023/2023-08/only.jpg",
+      "sha256": "084AF4DB705C1F1EDBBF410359FDBFF72DBA282152EAEB19A81A3C4AFC21EC4C"
+    }
+  ],
+  "absentPaths": [
+    "Albums",
+    "albums.json"
+  ],
+  "expectedOutcomes": [
+    {
+      "fileName": "only.jpg",
+      "sourceFolder": "Takeout/Google Photos/Photos from 2023",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": false,
+      "planned": false
+    },
+    {
+      "fileName": "only.jpg",
+      "sourceFolder": "Takeout/Google Photos/Summer Trip",
+      "matched": true,
+      "dateSource": "Json",
+      "isDuplicate": true,
+      "planned": false
+    }
+  ],
+  "albumsJson": null
+}
