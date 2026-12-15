@@ -170,7 +170,11 @@ impl TakeoutJson {
         self.photo_taken_time
             .as_ref()
             .and_then(TakeoutTimestamp::to_utc)
-            .or_else(|| self.creation_time.as_ref().and_then(TakeoutTimestamp::to_utc))
+            .or_else(|| {
+                self.creation_time
+                    .as_ref()
+                    .and_then(TakeoutTimestamp::to_utc)
+            })
     }
 
     /// Best non-zero GPS location, preferring `geoData` over `geoDataExif`.

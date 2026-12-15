@@ -22,8 +22,7 @@ const MEDIA_EXTENSIONS: &[&str] = &[
     "jpg", "jpeg", "jfif", "png", "gif", "bmp", "webp", "heic", "heif", "tif", "tiff", "avif",
     // Camera raw
     "dng", "arw", "cr2", "cr3", "crw", "nef", "nrw", "orf", "raf", "rw2", "pef", "srw", "x3f",
-    "erf", "kdc", "mef", "mos", "mrw", "sr2", "srf", "dcr", "raw", "3fr",
-    // Videos
+    "erf", "kdc", "mef", "mos", "mrw", "sr2", "srf", "dcr", "raw", "3fr", // Videos
     "mp4", "mov", "m4v", "avi", "wmv", "mkv", "webm", "3gp", "3g2", "mpg", "mpeg", "m2ts", "mts",
     "ts", "vob", "divx", "flv", "m2t", "mmv", "tod", "dv", "f4v", "lrv",
     // Pixel Motion Photo companion

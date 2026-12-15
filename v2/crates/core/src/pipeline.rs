@@ -486,29 +486,27 @@ fn process_one(
                 outcome.destination_path = Some(canonical.to_string_lossy().into_owned());
                 return Ok(outcome);
             }
-            Claim::Duplicate(None) | Claim::Owner => {
-                match move_unique(&temp_path, &dest) {
-                    Ok(final_dest) => {
-                        dedup.publish(&extract.content_hash, final_dest.clone());
-                        if is_album_copy {
-                            materialize_album_entry(
-                                options,
-                                output_root,
-                                album_manifest,
-                                &folder,
-                                file_name,
-                                &final_dest,
-                            )?;
-                        }
-                        outcome.destination_path = Some(final_dest.to_string_lossy().into_owned());
-                        return Ok(outcome);
+            Claim::Duplicate(None) | Claim::Owner => match move_unique(&temp_path, &dest) {
+                Ok(final_dest) => {
+                    dedup.publish(&extract.content_hash, final_dest.clone());
+                    if is_album_copy {
+                        materialize_album_entry(
+                            options,
+                            output_root,
+                            album_manifest,
+                            &folder,
+                            file_name,
+                            &final_dest,
+                        )?;
                     }
-                    Err(err) => {
-                        dedup.fail(&extract.content_hash);
-                        return Err(PipelineError::Io(err));
-                    }
+                    outcome.destination_path = Some(final_dest.to_string_lossy().into_owned());
+                    return Ok(outcome);
                 }
-            }
+                Err(err) => {
+                    dedup.fail(&extract.content_hash);
+                    return Err(PipelineError::Io(err));
+                }
+            },
         }
     }
 

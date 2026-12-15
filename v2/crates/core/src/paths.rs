@@ -267,7 +267,10 @@ mod tests {
 
     #[test]
     fn sanitizes_trailing_dots_and_traversal() {
-        assert_eq!(sanitize_album("Takeout/Google Photos/Trip 2023."), "Trip 2023");
+        assert_eq!(
+            sanitize_album("Takeout/Google Photos/Trip 2023."),
+            "Trip 2023"
+        );
         assert_eq!(sanitize_album("../.."), ALL_PHOTOS);
     }
 

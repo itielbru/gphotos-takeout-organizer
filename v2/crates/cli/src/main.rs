@@ -246,7 +246,14 @@ fn run_cli(cli: &Cli) -> u8 {
 
     println!();
     println!();
-    println!("{}", if options.dry_run { "Dry-run plan:" } else { "Done:" });
+    println!(
+        "{}",
+        if options.dry_run {
+            "Dry-run plan:"
+        } else {
+            "Done:"
+        }
+    );
     println!("  total media       : {}", report.total_media);
     println!("  skipped non-media : {}", report.skipped_non_media);
     println!("  matched to JSON   : {}", report.matched);

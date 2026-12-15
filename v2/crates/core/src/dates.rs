@@ -360,7 +360,10 @@ mod tests {
     #[test]
     fn parses_filename_and_folder_dates() {
         let dt = parse_date_from_filename("IMG_20220410_091500.jpg").unwrap();
-        assert_eq!(dt.format("%Y-%m-%d %H:%M:%S").to_string(), "2022-04-10 09:15:00");
+        assert_eq!(
+            dt.format("%Y-%m-%d %H:%M:%S").to_string(),
+            "2022-04-10 09:15:00"
+        );
 
         let folder_dt = parse_year_from_folder("Takeout/Google Photos/Photos from 2020").unwrap();
         assert_eq!(folder_dt.format("%Y-%m-%d").to_string(), "2020-01-01");

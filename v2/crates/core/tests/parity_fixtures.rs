@@ -136,11 +136,7 @@ fn all_shared_golden_parity_cases_pass() {
     fs::create_dir_all(&sandbox).expect("create temp sandbox");
 
     for case_dir in &case_dirs {
-        let case_id = case_dir
-            .file_name()
-            .unwrap()
-            .to_string_lossy()
-            .into_owned();
+        let case_id = case_dir.file_name().unwrap().to_string_lossy().into_owned();
         let expected_raw =
             fs::read_to_string(case_dir.join("expected.json")).expect("read expected.json");
         let expected: ExpectedCase =
@@ -261,7 +257,10 @@ fn all_shared_golden_parity_cases_pass() {
             .iter()
             .map(|f| (f.path.clone(), f.sha256.clone()))
             .collect();
-        assert_eq!(actual_map, expected_map, "case '{case_id}' output file map mismatch");
+        assert_eq!(
+            actual_map, expected_map,
+            "case '{case_id}' output file map mismatch"
+        );
 
         // 5. Absent paths.
         for absent in &expected.absent_paths {
@@ -294,18 +293,34 @@ fn all_shared_golden_parity_cases_pass() {
         );
         for (act, exp) in actual_outcomes.iter().zip(expected_outcomes.iter()) {
             assert_eq!(act.file_name, exp.file_name, "case {case_id} file_name");
-            assert_eq!(act.source_folder, exp.source_folder, "case {case_id} source_folder");
+            assert_eq!(
+                act.source_folder, exp.source_folder,
+                "case {case_id} source_folder"
+            );
             assert_eq!(act.matched, exp.matched, "case {case_id} matched");
-            assert_eq!(act.date_source, exp.date_source, "case {case_id} date_source");
-            assert_eq!(act.is_duplicate, exp.is_duplicate, "case {case_id} is_duplicate");
+            assert_eq!(
+                act.date_source, exp.date_source,
+                "case {case_id} date_source"
+            );
+            assert_eq!(
+                act.is_duplicate, exp.is_duplicate,
+                "case {case_id} is_duplicate"
+            );
             assert_eq!(act.planned, exp.planned, "case {case_id} planned");
-            assert!(act.error.is_none(), "case {case_id} unexpected error: {:?}", act.error);
+            assert!(
+                act.error.is_none(),
+                "case {case_id} unexpected error: {:?}",
+                act.error
+            );
         }
 
         // 7. Structural albums.json validation.
         if let Some(exp_albums) = expected.albums_json {
             let manifest_path = output_dir.join(ALBUMS_MANIFEST_FILE);
-            assert!(manifest_path.is_file(), "case '{case_id}' missing albums.json");
+            assert!(
+                manifest_path.is_file(),
+                "case '{case_id}' missing albums.json"
+            );
             let actual_raw = fs::read_to_string(&manifest_path).expect("read albums.json");
             let actual_manifest: ExpectedAlbumsJson =
                 serde_json::from_str(&actual_raw).expect("parse albums.json");
@@ -313,7 +328,11 @@ fn all_shared_golden_parity_cases_pass() {
             assert_eq!(actual_manifest.albums.len(), exp_albums.albums.len());
             for (act_a, exp_a) in actual_manifest.albums.iter().zip(exp_albums.albums.iter()) {
                 assert_eq!(act_a.name, exp_a.name, "case {case_id} album name");
-                assert_eq!(act_a.files.len(), exp_a.files.len(), "case {case_id} album files len");
+                assert_eq!(
+                    act_a.files.len(),
+                    exp_a.files.len(),
+                    "case {case_id} album files len"
+                );
                 for (act_f, exp_f) in act_a.files.iter().zip(exp_a.files.iter()) {
                     assert_eq!(act_f.file_name, exp_f.file_name);
                     assert_eq!(act_f.path, exp_f.path);

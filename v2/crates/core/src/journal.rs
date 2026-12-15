@@ -37,7 +37,10 @@ impl ResumeJournal {
 
     #[must_use]
     pub fn is_done(&self, key: &str) -> bool {
-        self.done.lock().map(|set| set.contains(key)).unwrap_or(false)
+        self.done
+            .lock()
+            .map(|set| set.contains(key))
+            .unwrap_or(false)
     }
 
     pub fn mark_done(&self, key: &str) -> io::Result<()> {
