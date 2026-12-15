@@ -99,8 +99,8 @@ fn export_report_impl(
     let dest = Path::new(path);
     validate_auxiliary_path(input_zips, dest).map_err(|e| e.to_string())?;
     match format.to_ascii_lowercase().as_str() {
-        "csv" => write_report_csv(dest, report).map_err(|e| e.to_string()),
-        "json" => write_report_json(dest, report).map_err(|e| e.to_string()),
+        "csv" => write_report_csv(report, dest).map_err(|e| e.to_string()),
+        "json" => write_report_json(report, dest).map_err(|e| e.to_string()),
         other => Err(format!("unsupported report format: {other}")),
     }
 }
