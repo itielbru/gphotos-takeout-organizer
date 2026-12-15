@@ -1,22 +1,185 @@
 {
   "app": {
     "title": "מארגן Google Photos Takeout",
-    "subtitle": "תשתית v2 חוצת-פלטפורמות — ליבת Rust, Tauri 2, תמיכת RTL מלאה וערכות נושא בהיר/כהה."
+    "subtitle": "ארגון נקי של תמונות וסרטונים מ-Google Photos עם תאריכים, מיקומים ואלבומים מדויקים.",
+    "skipToContent": "דלג לתוכן הראשי",
+    "previewBadge": "תצוגת דפדפן"
   },
   "controls": {
     "language": "שפה",
     "theme": "ערכת נושא",
-    "themeSystem": "מערכת",
+    "themeSystem": "אוטומטי",
     "themeLight": "בהיר",
     "themeDark": "כהה"
   },
+  "stepper": {
+    "ariaLabel": "שלבי התהליך"
+  },
   "steps": {
-    "source": "מקור",
-    "options": "הגדרות",
+    "source": "בחירת קבצים",
+    "options": "אפשרויות",
     "run": "עיבוד",
     "summary": "סיכום"
   },
-  "status": {
-    "ready": "שלד סביבת העבודה מוכן לחיבור ליבת v2."
+  "source": {
+    "title": "בחירת קובצי הייצוא (Takeout)",
+    "description": "גרור לכאן קובץ ZIP אחד או יותר מ-Google Takeout — או תיקייה שלמה שמכילה אותם — ובחר לאן לשמור את הספרייה המסודרת.",
+    "dropTitle": "גרור קובצי ZIP או תיקיות לכאן",
+    "dropActive": "שחרר כדי להוסיף קבצים",
+    "dropSubtitle": "תיקיות נסרקות אוטומטית כדי לאתר את כל קובצי ה-ZIP שבפנים.",
+    "chooseZips": "בחר קובצי ZIP",
+    "chooseFolder": "בחר תיקייה",
+    "selectedHeading": "קובצי ארכיון שנבחרו ({{count}})",
+    "clearAll": "נקה הכול",
+    "removeFile": "הסר את {{name}}",
+    "emptyList": "עדיין לא נבחרו קובצי ZIP.",
+    "ignoredNotice_one": "דולג על פריט אחד שאינו קובץ ZIP.",
+    "ignoredNotice_other": "דולגו {{count}} פריטים שאינם קובצי ZIP.",
+    "outputLabel": "תיקיית יעד",
+    "outputPlaceholder": "בחר תיקייה שבה יישמרו התמונות המסודרות",
+    "chooseOutput": "בחר תיקייה",
+    "validationNoZips": "יש לבחור לפחות קובץ ZIP אחד כדי להמשיך.",
+    "validationNoOutput": "יש לבחור תיקיית יעד כדי להמשיך.",
+    "continue": "המשך"
+  },
+  "options": {
+    "title": "איך לסדר את הספרייה שלך?",
+    "description": "ברירות המחדל מתאימות לרוב הספריות. אפשר להתאים כל אפשרות לפני שמתחילים.",
+    "structureLabel": "מבנה תיקיות",
+    "structure": {
+      "YearMonth": {
+        "title": "שנה / חודש",
+        "description": "2024/07 — ציר הזמן הנקי והנוח ביותר"
+      },
+      "Albums": {
+        "title": "לפי אלבומים",
+        "description": "סידור ישירות בתיקיות האלבומים"
+      },
+      "Flat": {
+        "title": "תיקייה אחת",
+        "description": "כל התמונות והסרטונים יחד"
+      }
+    },
+    "duplicatesLabel": "טיפול בכפילויות",
+    "duplicates": {
+      "KeepBest": {
+        "title": "דלג על כפילויות",
+        "description": "שומר עותק נקי אחד מכל קובץ זהה"
+      },
+      "KeepAll": {
+        "title": "שמור הכול",
+        "description": "שומר את כל העותקים ללא סינון"
+      }
+    },
+    "albumsLabel": "סידור אלבומים",
+    "albums": {
+      "Shortcut": {
+        "title": "קיצורי דרך",
+        "description": "אלבומים נוחים בלי להכפיל נפח בדיסק"
+      },
+      "Duplicate": {
+        "title": "עותקים מלאים",
+        "description": "העתקה מלאה של כל תמונה לאלבום שלה"
+      },
+      "JsonManifest": {
+        "title": "קובץ רשימה",
+        "description": "שמירת אינדקס albums.json קל משקל"
+      },
+      "Nothing": {
+        "title": "ללא אלבומים",
+        "description": "סידור לפי תאריך בלבד"
+      }
+    },
+    "dryRunLabel": "הרצת ניסיון בלבד (Dry Run)",
+    "dryRunDescription": "סורק הכול ומפיק דוח מלא בלי להעתיק או לשנות קבצים בפועל.",
+    "advancedTitle": "אפשרויות מתקדמות",
+    "advancedHint": "הטמעת נתונים, מקביליות ואזור זמן ברירת מחדל",
+    "writeMetadataLabel": "הטמעת תאריכים, מיקומים ותיאורים בקבצים",
+    "writeMetadataDescription": "משחזר את התאריך והמיקום המקוריים ישירות בתוך התמונות והסרטונים בשקט ברקע.",
+    "metadataUnavailable": "הטמעת מטא-דאטה אינה זמינה כרגע בסביבה זו. הקבצים עדיין יסודרו בתיקיות לפי התאריך.",
+    "exifFallbackLabel": "שימוש בתאריך המצלמה כשחסר קובץ JSON",
+    "exifFallbackDescription": "קורא את תאריך הצילום מתוך הקובץ עצמו לפני שמסתמך על שם הקובץ.",
+    "cpuParallelismLabel": "תהליכי עיבוד במקביל",
+    "exifParallelismLabel": "תהליכי כתיבת מטא-דאטה ברקע",
+    "timezoneLabel": "אזור זמן ברירת מחדל (IANA)",
+    "timezoneHint": "משמש רק כשאין בתמונה מיקום GPS לזיהוי אזור הזמן.",
+    "back": "חזרה",
+    "start": "התחל ארגון",
+    "startDryRun": "התחל הרצת ניסיון"
+  },
+  "run": {
+    "title": "מארגן את הספרייה שלך",
+    "titleDryRun": "מריץ סריקת ניסיון",
+    "description": "התאריכים, המיקומים והתיקיות מעובדים בשקט ברקע.",
+    "progressLabel": "התקדמות העיבוד",
+    "phases": {
+      "Indexing": "סורק קובצי ארכיון",
+      "Matching": "מתאים תמונות לנתוני התאריך",
+      "Processing": "מסדר קבצים ומשחזר תאריכים",
+      "Albums": "מסיים סידור אלבומים",
+      "Complete": "מכין את הדוח"
+    },
+    "currentFile": "קובץ נוכחי:",
+    "processed": "עובדו",
+    "speed": "קצב",
+    "speedUnit": "{{rate}} / שנ׳",
+    "eta": "זמן משוער",
+    "errorsCount": "{{count}} שגיאות",
+    "cancel": "בטל הרצה",
+    "cancelling": "מבטל בבטחה...",
+    "errorTitle": "העיבוד נעצר עקב שגיאה",
+    "backToOptions": "חזרה לאפשרויות"
+  },
+  "summary": {
+    "title": "הארגון הושלם בהצלחה",
+    "titleDryRun": "סריקת הניסיון הושלמה",
+    "titleCancelled": "ההרצה בוטלה",
+    "description": "הספרייה שלך מוכנה ומסודרת בתיקיית היעד.",
+    "descriptionDryRun": "לא נכתבו קבצים בפועל. אפשר לעבור על התוצאות המתוכננות למטה.",
+    "descriptionCancelled": "התהליך נעצר בבטחה. הקבצים שכבר עובדו מופיעים למטה.",
+    "openFolder": "פתח תיקייה",
+    "exportCsv": "ייצוא CSV",
+    "exportJson": "ייצוא JSON",
+    "exportSuccess": "הדוח נשמר בהצלחה.",
+    "exportError": "לא ניתן לשמור את הדוח: {{message}}",
+    "newRun": "הרצה חדשה",
+    "stats": {
+      "total": "קובצי מדיה",
+      "metadata": "מטא-דאטה נכתב",
+      "duplicates": "כפילויות נחסכו",
+      "errors": "שגיאות"
+    },
+    "viewerTitle": "פירוט לפי קובץ",
+    "viewerCaption": "תוצאות עיבוד לפי קובץ מדיה",
+    "searchLabel": "חיפוש קבצים",
+    "searchPlaceholder": "חיפוש לפי שם קובץ, תיקייה או שגיאה...",
+    "dateSourceLabel": "מקור תאריך",
+    "dateSources": {
+      "all": "כל מקורות התאריך",
+      "Json": "Google JSON",
+      "Exif": "EXIF בקובץ",
+      "Filename": "שם הקובץ",
+      "Modified": "תאריך שינוי בארכיון"
+    },
+    "filters": {
+      "all": "הכול ({{count}})",
+      "ok": "אורגנו ({{count}})",
+      "duplicate": "כפילויות ({{count}})",
+      "error": "שגיאות ({{count}})",
+      "unmatched": "ללא תאריך צמוד ({{count}})"
+    },
+    "columns": {
+      "file": "קובץ",
+      "destination": "יעד",
+      "dateSource": "מקור תאריך",
+      "status": "סטטוס"
+    },
+    "status": {
+      "organized": "אורגן",
+      "planned": "מתוכנן",
+      "duplicate": "כפילות",
+      "error": "שגיאה"
+    },
+    "emptyResults": "לא נמצאו קבצים התואמים לחיפוש או לסינון."
   }
 }
