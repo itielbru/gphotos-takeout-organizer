@@ -232,11 +232,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public double Step4Opacity => StepIndex >= 3 ? 1 : 0.35;
 
     /// <summary>Adds the ZIPs among <paramref name="paths"/>; anything else is reported, not dropped silently.</summary>
-    public void AddZips(IEnumerable<string> paths)
+    public void AddZips(IEnumerable<string> paths) =>
+        ApplyZipSplit(ZipInputFilter.Split(paths));
+
+    /// <summary>Applies a pre-filtered <see cref="ZipSplit"/> to the ZIP list and rejected banner.</summary>
+    public void ApplyZipSplit(ZipSplit split)
     {
-        var split = ZipInputFilter.Split(paths);
+        ArgumentNullException.ThrowIfNull(split);
+        var seen = new HashSet<string>(ZipFiles, StringComparer.OrdinalIgnoreCase);
         foreach (var p in split.Zips)
-            if (!ZipFiles.Contains(p))
+            if (seen.Add(p))
                 ZipFiles.Add(p);
         RejectedFilesText = split.Rejected.Count == 0 ? null : FormatRejected(split.Rejected);
         GoNextCommand.NotifyCanExecuteChanged();
@@ -245,7 +250,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private static string FormatRejected(IReadOnlyList<string> rejected)
     {
         const int Shown = 3;
-        var names = string.Join(", ", rejected.Take(Shown).Select(Path.GetFileName));
+        var names = string.Join(", ", rejected.Take(Shown).Select(ZipInputFilter.DisplayName));
         return rejected.Count > Shown ? names + ", …" : names;
     }
 

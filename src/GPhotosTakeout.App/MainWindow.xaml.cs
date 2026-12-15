@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Linq;
 using GPhotosTakeout.App.Services;
 using GPhotosTakeout.App.ViewModels;
+using GPhotosTakeout.Core.IO;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -182,17 +183,28 @@ public sealed partial class MainWindow : Window
     {
         if (!e.DataView.Contains(StandardDataFormats.StorageItems))
             return;
+
+        string[] paths;
         var deferral = e.GetDeferral();
         try
         {
             var items = await e.DataView.GetStorageItemsAsync();
-            // Non-ZIP files are filtered (and reported) by the ViewModel.
-            Vm.AddZips(items.OfType<StorageFile>().Select(f => f.Path));
+            paths = items
+                .OfType<IStorageItem>()
+                .Select(i => i.Path)
+                .Where(p => !string.IsNullOrEmpty(p))
+                .ToArray();
         }
         finally
         {
             deferral.Complete();
         }
+
+        if (paths.Length == 0)
+            return;
+
+        var split = await Task.Run(() => ZipInputFilter.Expand(paths));
+        Vm.ApplyZipSplit(split);
     }
 
     private void OnCopyErrors(object sender, RoutedEventArgs e)
