@@ -172,7 +172,10 @@ pub fn locate_exiftool() -> Option<PathBuf> {
                 dir.join("Tools").join(bin_name),
                 dir.join(bin_name),
                 dir.join("resources").join("Tools").join(bin_name),
-                dir.join("..").join("Resources").join("Tools").join(bin_name),
+                dir.join("..")
+                    .join("Resources")
+                    .join("Tools")
+                    .join(bin_name),
                 dir.join("..")
                     .join("Resources")
                     .join("resources")
