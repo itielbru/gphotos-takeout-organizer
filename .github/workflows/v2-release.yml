@@ -60,15 +60,15 @@ jobs:
 
           $zip = Join-Path $env:RUNNER_TEMP "exiftool-$ver.zip"
           $urls = @(
-            "https://downloads.sourceforge.net/project/exiftool/exiftool-${ver}_64.zip",
-            "https://exiftool.org/exiftool-${ver}_64.zip"
+            "https://exiftool.org/exiftool-${ver}_64.zip",
+            "https://downloads.sourceforge.net/project/exiftool/exiftool-${ver}_64.zip"
           )
           $downloaded = $false
           for ($attempt = 1; $attempt -le 3 -and -not $downloaded; $attempt++) {
             foreach ($u in $urls) {
               try {
                 Invoke-WebRequest $u -OutFile $zip -UserAgent "curl/8"
-                if ((Get-FileHash $zip -Algorithm SHA256).Hash -eq $sha) {
+                if ((Get-FileHash $zip -Algorithm SHA256).Hash -ieq $sha) {
                   $downloaded = $true
                   break
                 }
@@ -82,7 +82,7 @@ jobs:
           if (-not $downloaded) { throw "Could not download verified ExifTool $ver" }
 
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
-          if ($hash -ne $sha) { throw "ExifTool checksum mismatch: expected $sha got $hash" }
+          if ($hash -ine $sha) { throw "ExifTool checksum mismatch: expected $sha got $hash" }
 
           $extractDir = Join-Path $env:RUNNER_TEMP "exiftool-extract"
           Expand-Archive $zip -DestinationPath $extractDir -Force
@@ -186,13 +186,20 @@ jobs:
         run: |
           ver="$(grep -oE 'Version[[:space:]]*=[[:space:]]*"[^"]+"' src/GPhotosTakeout.App/Services/ExifToolInstaller.cs | sed -E 's/.*"([^"]+)"/\1/')"
           if [ -z "$ver" ]; then echo "Could not parse ExifTool version"; exit 1; fi
+          expected_sha="6426f72d4c1e4f5893f0d00da7b4131512c31722bed07fc15f189f50b2c9af36"
           archive="$RUNNER_TEMP/Image-ExifTool-${ver}.tar.gz"
           ok=0
           for attempt in 1 2 3; do
             for url in \
-              "https://downloads.sourceforge.net/project/exiftool/Image-ExifTool-${ver}.tar.gz" \
-              "https://exiftool.org/Image-ExifTool-${ver}.tar.gz"; do
+              "https://exiftool.org/Image-ExifTool-${ver}.tar.gz" \
+              "https://downloads.sourceforge.net/project/exiftool/Image-ExifTool-${ver}.tar.gz"; do
               if curl -fsSL -A "curl/8" --retry 2 "$url" -o "$archive" && tar -tzf "$archive" >/dev/null 2>&1; then
+                actual_sha="$(shasum -a 256 "$archive" | awk '{print $1}')"
+                if [ "$ver" = "13.69" ] && [ "$actual_sha" != "$expected_sha" ]; then
+                  echo "Checksum mismatch for $url: expected $expected_sha got $actual_sha"
+                  rm -f "$archive"
+                  continue
+                fi
                 ok=1
                 break
               fi
@@ -200,7 +207,7 @@ jobs:
             if [ "$ok" -eq 1 ]; then break; fi
             sleep $((attempt * 3))
           done
-          if [ "$ok" -ne 1 ]; then echo "Could not download Image-ExifTool-$ver"; exit 1; fi
+          if [ "$ok" -ne 1 ]; then echo "Could not download verified Image-ExifTool-$ver"; exit 1; fi
 
           extract="$RUNNER_TEMP/exiftool-mac"
           mkdir -p "$extract"
