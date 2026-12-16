@@ -17,10 +17,10 @@ namespace GPhotosTakeout.App.Services;
 /// </summary>
 public sealed class ExifToolInstaller
 {
-    public const string Version = "13.59";
+    public const string Version = "13.69";
 
-    // SHA-256 of exiftool-<Version>_64.zip (SourceForge). Verified before install.
-    public const string Sha256 = "44b512b25af500724ba579d0a53c8fc5851628b692dd5e5d94ae4a15c2cba9ec";
+    // SHA-256 of exiftool-<Version>_64.zip (https://exiftool.org/checksums.txt). Verified before install.
+    public const string Sha256 = "76a88a7bc13b0235b2d01f633cfb7964536ea9fe0dbafc2382a382b7d52d1c04";
 
     // SourceForge hosts every version (exiftool.org keeps only the latest); try the
     // version-stable mirror first so a pinned older version still resolves.
