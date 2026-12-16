@@ -15,9 +15,20 @@ on:
         required: false
         default: true
         type: boolean
+      include_windows:
+        description: 'Build Windows x64 installer, portable ZIP, and CLI'
+        required: false
+        default: true
+        type: boolean
+      include_macos:
+        description: 'Build macOS arm64 DMG and CLI'
+        required: false
+        default: true
+        type: boolean
 
 jobs:
   build-windows:
+    if: ${{ inputs.include_windows }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -149,6 +160,7 @@ jobs:
           path: dist/*
 
   build-macos:
+    if: ${{ inputs.include_macos }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -264,6 +276,7 @@ jobs:
 
   package:
     needs: [build-windows, build-macos]
+    if: ${{ !cancelled() && (needs.build-windows.result == 'success' || needs.build-macos.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
