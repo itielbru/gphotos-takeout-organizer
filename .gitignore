@@ -45,6 +45,8 @@ BundleArtifacts/
 # ExifTool (bundled per-machine; not committed)
 **/Tools/exiftool.exe
 **/Tools/exiftool_files/
+v2/apps/desktop/src-tauri/resources/Tools/*
+!v2/apps/desktop/src-tauri/resources/Tools/.keep
 
 # Editor / vault
 .obsidian/

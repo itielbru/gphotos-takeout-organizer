@@ -168,7 +168,17 @@ pub fn locate_exiftool() -> Option<PathBuf> {
 
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
-            for candidate in [dir.join("Tools").join(bin_name), dir.join(bin_name)] {
+            for candidate in [
+                dir.join("Tools").join(bin_name),
+                dir.join(bin_name),
+                dir.join("resources").join("Tools").join(bin_name),
+                dir.join("..").join("Resources").join("Tools").join(bin_name),
+                dir.join("..")
+                    .join("Resources")
+                    .join("resources")
+                    .join("Tools")
+                    .join(bin_name),
+            ] {
                 if candidate.is_file() {
                     return Some(candidate);
                 }
