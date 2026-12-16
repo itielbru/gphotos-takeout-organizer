@@ -1,0 +1,297 @@
+name: v2 Release
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to embed in filenames, Tauri config, and draft tag (e.g. 2.0.0-alpha.1)'
+        required: true
+        type: string
+      create_draft_release:
+        description: 'Create a draft GitHub prerelease with all installers and checksums'
+        required: false
+        default: true
+        type: boolean
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = "${{ inputs.version }}" -replace '^v',''
+          "version=$v" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: v2/apps/desktop/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: v2/apps/desktop
+        run: npm ci
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: v2 -> target
+
+      - name: Bundle pinned ExifTool (Windows)
+        shell: pwsh
+        run: |
+          $src = Get-Content src/GPhotosTakeout.App/Services/ExifToolInstaller.cs -Raw
+          $ver = [regex]::Match($src, 'Version\s*=\s*"([^"]+)"').Groups[1].Value
+          $sha = [regex]::Match($src, 'Sha256\s*=\s*"([^"]+)"').Groups[1].Value
+          if (-not $ver -or -not $sha) { throw "Could not parse pinned ExifTool version/sha" }
+
+          $zip = Join-Path $env:RUNNER_TEMP "exiftool-$ver.zip"
+          $urls = @(
+            "https://downloads.sourceforge.net/project/exiftool/exiftool-${ver}_64.zip",
+            "https://exiftool.org/exiftool-${ver}_64.zip"
+          )
+          $downloaded = $false
+          for ($attempt = 1; $attempt -le 3 -and -not $downloaded; $attempt++) {
+            foreach ($u in $urls) {
+              try {
+                Invoke-WebRequest $u -OutFile $zip -UserAgent "curl/8"
+                if ((Get-FileHash $zip -Algorithm SHA256).Hash -eq $sha) {
+                  $downloaded = $true
+                  break
+                }
+              }
+              catch {
+                Write-Warning "download failed (attempt $attempt): $u ($($_.Exception.Message))"
+              }
+            }
+            if (-not $downloaded -and $attempt -lt 3) { Start-Sleep -Seconds (3 * $attempt) }
+          }
+          if (-not $downloaded) { throw "Could not download verified ExifTool $ver" }
+
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+          if ($hash -ne $sha) { throw "ExifTool checksum mismatch: expected $sha got $hash" }
+
+          $extractDir = Join-Path $env:RUNNER_TEMP "exiftool-extract"
+          Expand-Archive $zip -DestinationPath $extractDir -Force
+          $root = Get-ChildItem $extractDir -Directory | Select-Object -First 1
+          if (-not $root) { $root = Get-Item $extractDir }
+
+          $tools = "v2/apps/desktop/src-tauri/resources/Tools"
+          New-Item -ItemType Directory -Force -Path $tools | Out-Null
+          $exe = Get-ChildItem $root.FullName -Filter "exiftool*.exe" | Select-Object -First 1
+          if (-not $exe) { throw "exiftool executable not found in archive" }
+          Copy-Item $exe.FullName "$tools/exiftool.exe" -Force
+          if (Test-Path "$($root.FullName)/exiftool_files") {
+            Copy-Item "$($root.FullName)/exiftool_files" "$tools/exiftool_files" -Recurse -Force
+          }
+          $readme = Get-ChildItem $root.FullName -Filter "README*" | Select-Object -First 1
+          if ($readme) { Copy-Item $readme.FullName "$tools/exiftool-LICENSE.txt" -Force }
+          & "$tools/exiftool.exe" -ver
+          if ($LASTEXITCODE -ne 0) { throw "exiftool -ver failed" }
+
+      - name: Patch Tauri version
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $confPath = "v2/apps/desktop/src-tauri/tauri.conf.json"
+          $json = Get-Content $confPath -Raw | ConvertFrom-Json
+          $json.version = $v
+          $json | ConvertTo-Json -Depth 12 | Set-Content $confPath -Encoding utf8
+
+      - name: Build Tauri NSIS installer (Windows)
+        working-directory: v2/apps/desktop
+        run: npx --yes @tauri-apps/cli@^2 build --bundles nsis
+
+      - name: Build v2 CLI release binary (Windows)
+        working-directory: v2
+        run: cargo build --release -p gphotos-cli
+
+      - name: Stage Windows artifacts
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+
+          $nsis = Get-ChildItem "v2/target/release/bundle/nsis" -Filter "*-setup.exe" | Select-Object -First 1
+          if (-not $nsis) { throw "NSIS installer not found" }
+          Copy-Item $nsis.FullName "dist/GPhotosTakeout-v2-Setup-$v-win-x64.exe" -Force
+
+          $cli = "v2/target/release/gptakeout.exe"
+          if (-not (Test-Path $cli)) { throw "CLI binary not found at $cli" }
+          Copy-Item $cli "dist/gptakeout-v2-$v-win-x64.exe" -Force
+
+          $portable = "portable-win"
+          New-Item -ItemType Directory -Force -Path "$portable/Tools" | Out-Null
+          $desktopExe = Get-ChildItem "v2/target/release" -Filter "gphotos-desktop.exe" | Select-Object -First 1
+          if (-not $desktopExe) { throw "gphotos-desktop.exe not found" }
+          Copy-Item $desktopExe.FullName "$portable/" -Force
+          Copy-Item $cli "$portable/" -Force
+          Copy-Item "v2/apps/desktop/src-tauri/resources/Tools/*" "$portable/Tools/" -Recurse -Force
+          Compress-Archive -Path "$portable/*" -DestinationPath "dist/GPhotosTakeout-v2-Portable-$v-win-x64.zip" -Force
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dist-windows
+          path: dist/*
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          v="${{ inputs.version }}"
+          echo "version=${v#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: v2/apps/desktop/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: v2/apps/desktop
+        run: npm ci
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: v2 -> target
+
+      - name: Bundle pinned ExifTool (macOS)
+        shell: bash
+        run: |
+          ver="$(grep -oE 'Version[[:space:]]*=[[:space:]]*"[^"]+"' src/GPhotosTakeout.App/Services/ExifToolInstaller.cs | sed -E 's/.*"([^"]+)"/\1/')"
+          if [ -z "$ver" ]; then echo "Could not parse ExifTool version"; exit 1; fi
+          archive="$RUNNER_TEMP/Image-ExifTool-${ver}.tar.gz"
+          ok=0
+          for attempt in 1 2 3; do
+            for url in \
+              "https://downloads.sourceforge.net/project/exiftool/Image-ExifTool-${ver}.tar.gz" \
+              "https://exiftool.org/Image-ExifTool-${ver}.tar.gz"; do
+              if curl -fsSL -A "curl/8" --retry 2 "$url" -o "$archive" && tar -tzf "$archive" >/dev/null 2>&1; then
+                ok=1
+                break
+              fi
+            done
+            if [ "$ok" -eq 1 ]; then break; fi
+            sleep $((attempt * 3))
+          done
+          if [ "$ok" -ne 1 ]; then echo "Could not download Image-ExifTool-$ver"; exit 1; fi
+
+          extract="$RUNNER_TEMP/exiftool-mac"
+          mkdir -p "$extract"
+          tar -xzf "$archive" -C "$extract"
+          src_dir="$(find "$extract" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+          tools="v2/apps/desktop/src-tauri/resources/Tools"
+          mkdir -p "$tools"
+          cp "$src_dir/exiftool" "$tools/exiftool"
+          cp -R "$src_dir/lib" "$tools/lib"
+          if [ -f "$src_dir/README" ]; then cp "$src_dir/README" "$tools/exiftool-LICENSE.txt"; fi
+          chmod +x "$tools/exiftool"
+          "$tools/exiftool" -ver
+
+      - name: Patch Tauri version
+        shell: bash
+        run: |
+          node -e '
+            const fs = require("fs");
+            const p = "v2/apps/desktop/src-tauri/tauri.conf.json";
+            const json = JSON.parse(fs.readFileSync(p, "utf8"));
+            json.version = process.env.V2_VERSION;
+            fs.writeFileSync(p, JSON.stringify(json, null, 2) + "\n");
+          '
+        env:
+          V2_VERSION: ${{ steps.ver.outputs.version }}
+
+      - name: Build Tauri DMG (macOS)
+        working-directory: v2/apps/desktop
+        run: npx --yes @tauri-apps/cli@^2 build --bundles dmg
+
+      - name: Build v2 CLI release binary (macOS)
+        working-directory: v2
+        run: cargo build --release -p gphotos-cli
+
+      - name: Stage macOS artifacts
+        shell: bash
+        run: |
+          v="${{ steps.ver.outputs.version }}"
+          mkdir -p dist
+          dmg="$(find v2/target/release/bundle/dmg -maxdepth 1 -name '*.dmg' | head -n 1)"
+          if [ -z "$dmg" ]; then echo "DMG installer not found"; exit 1; fi
+          cp "$dmg" "dist/GPhotosTakeout-v2-${v}-macos-arm64.dmg"
+
+          mkdir -p portable-mac/Tools
+          cp v2/target/release/gptakeout portable-mac/gptakeout
+          cp -R v2/apps/desktop/src-tauri/resources/Tools/* portable-mac/Tools/
+          tar -czf "dist/gptakeout-v2-${v}-macos-arm64.tar.gz" -C portable-mac .
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dist-macos
+          path: dist/*
+
+  package:
+    needs: [build-windows, build-macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          v="${{ inputs.version }}"
+          echo "version=${v#v}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${v#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Write SHA256SUMS
+        shell: bash
+        run: (cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Upload combined v2 artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: v2-release-${{ steps.ver.outputs.version }}
+          path: dist/*
+
+      - name: Create draft v2 prerelease
+        if: ${{ inputs.create_draft_release }}
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: "GPhotos Takeout Organizer v${{ steps.ver.outputs.version }}"
+          target_commitish: ${{ github.sha }}
+          draft: true
+          prerelease: true
+          generate_release_notes: true
+          files: |
+            dist/*
