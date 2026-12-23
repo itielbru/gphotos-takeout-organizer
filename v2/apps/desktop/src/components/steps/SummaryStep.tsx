@@ -156,9 +156,9 @@ export function SummaryStep({
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-4">
         {/* KPI Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 px-3 py-2 text-center">
             <div className="text-xs text-[var(--muted-foreground)]">{t("summary.stats.total")}</div>
             <div className="font-mono-geist text-lg font-semibold tabular-nums">
@@ -200,7 +200,7 @@ export function SummaryStep({
         </div>
 
         {/* Per-file results viewer (ROADMAP 3.2) */}
-        <div className="space-y-3 border-t border-[var(--border)] pt-3">
+        <div className="space-y-3 border-t border-[var(--border)] pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 id={tableCaptionId} className="text-sm font-semibold text-[var(--foreground)]">
               {t("summary.viewerTitle")}
@@ -216,7 +216,7 @@ export function SummaryStep({
                     aria-pressed={active}
                     onClick={() => setStatusFilter(key)}
                     className={cn(
-                      "inline-flex min-h-8 items-center justify-center rounded-[var(--radius-pill)] border px-3 text-xs font-medium transition-colors cursor-pointer",
+                      "inline-flex min-h-8 items-center justify-center rounded-[var(--radius-pill)] border px-3 pt-0.5 text-xs font-medium transition-colors cursor-pointer",
                       active
                         ? "border-transparent bg-[var(--primary)] text-[var(--primary-foreground)]"
                         : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]",
@@ -230,7 +230,7 @@ export function SummaryStep({
           </div>
 
           {/* Search & date-source controls */}
-          <div className="flex flex-col sm:flex-row gap-2">
+          <div className="flex flex-col gap-3 sm:flex-row">
             <div className="relative flex-1">
               <label htmlFor={searchId} className="visually-hidden">
                 {t("summary.searchLabel")}

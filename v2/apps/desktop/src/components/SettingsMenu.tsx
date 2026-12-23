@@ -41,6 +41,7 @@ export function SettingsMenu({ label, children }: { label: string; children: Rea
         ref={buttonRef}
         variant="ghost"
         size="icon"
+        className="-me-2"
         aria-label={label}
         title={label}
         aria-expanded={open}

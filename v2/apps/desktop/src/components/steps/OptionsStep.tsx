@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { AlbumStrategy, DuplicateHandling, OutputStructure } from "../../lib/types";
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
+import { CONTENT_COLUMN, ROW, ROW_LABEL } from "../ui/layout";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../ui/card";
 import { Switch } from "../ui/switch";
 
@@ -44,9 +45,6 @@ interface ChoiceRowProps<T extends string> {
   onChange: (v: T) => void;
 }
 
-/** A labelled setting: the name beside its control, stacked when narrow. */
-const ROW = "grid gap-1.5 py-3 sm:grid-cols-[9rem_1fr] sm:gap-4";
-
 /** Segmented choice built on native radios; only the selected option is explained. */
 function ChoiceRow<T extends string>({
   label,
@@ -60,7 +58,7 @@ function ChoiceRow<T extends string>({
   const hintId = `${name}-hint`;
   return (
     <div className={ROW}>
-      <h3 id={name} className="text-sm font-semibold text-[var(--foreground)] sm:pt-2">
+      <h3 id={name} className={ROW_LABEL}>
         {label}
       </h3>
       <div className="min-w-0">
@@ -139,7 +137,7 @@ export function OptionsStep({
         <CardDescription>{t("options.description")}</CardDescription>
       </CardHeader>
 
-      <CardContent className="divide-y divide-[var(--border)] !py-1">
+      <CardContent className="divide-y divide-[var(--border)]">
         <ChoiceRow
           label={t("options.structureLabel")}
           values={STRUCTURES}
@@ -171,10 +169,10 @@ export function OptionsStep({
 
         {/* Dry run switch */}
         <div className={ROW}>
-          <label htmlFor={dryRunId} className="cursor-pointer text-sm font-semibold">
+          <label htmlFor={dryRunId} className={cn(ROW_LABEL, "cursor-pointer")}>
             {t("options.dryRunLabel")}
           </label>
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center justify-between gap-4 sm:pt-2">
             <span className="text-xs text-[var(--muted-foreground)]">
               {t("options.dryRunDescription")}
             </span>
@@ -184,13 +182,13 @@ export function OptionsStep({
 
         {/* Collapsible Advanced Options (ROADMAP 3.3, native <details>/<summary>) */}
         <details className="disclosure-panel overflow-hidden">
-          <summary className="flex items-center gap-2.5 py-2.5 hover:bg-[var(--surface-hover)] transition-colors">
+          <summary className="group flex items-center gap-2.5 py-2.5">
             <ChevronDown
               className="disclosure-chevron h-4 w-4 shrink-0 text-[var(--muted-foreground)]"
               aria-hidden="true"
             />
             <span className="flex flex-col">
-              <span className="text-sm font-medium text-[var(--foreground)]">
+              <span className="text-sm font-medium text-[var(--foreground)] group-hover:text-[var(--primary)]">
                 {t("options.advancedTitle")}
               </span>
               <span className="text-xs text-[var(--muted-foreground)]">
@@ -199,7 +197,7 @@ export function OptionsStep({
             </span>
           </summary>
 
-          <div className="space-y-4 border-t border-[var(--border)] bg-[var(--surface-subtle)]/40 p-4">
+          <div className={cn("space-y-4 border-t border-[var(--border)] py-4", CONTENT_COLUMN)}>
             <div className="flex items-center justify-between gap-4">
               <label htmlFor={writeMetaId} className="cursor-pointer space-y-0.5">
                 <span className="block text-xs sm:text-sm font-medium text-[var(--foreground)]">

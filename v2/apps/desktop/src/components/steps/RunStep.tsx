@@ -78,7 +78,7 @@ export function RunStep({
         <CardDescription>{t("run.description")}</CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-5">
+      <CardContent className="space-y-4">
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
             <span aria-live="polite" className="font-medium text-[var(--foreground)]">
@@ -99,11 +99,13 @@ export function RunStep({
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 p-3.5 text-center">
             <div className="text-xs text-[var(--muted-foreground)]">{t("run.processed")}</div>
             <div className="mt-1 font-mono-geist text-sm sm:text-base font-semibold tabular-nums">
-              {total > 0 ? `${nf.format(processed)} / ${nf.format(total)}` : "—"}
+              <bdi dir="ltr">
+                {total > 0 ? `${nf.format(processed)} / ${nf.format(total)}` : "—"}
+              </bdi>
             </div>
           </div>
 

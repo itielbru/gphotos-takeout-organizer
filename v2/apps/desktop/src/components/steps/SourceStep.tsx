@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { SelectedZip } from "../../lib/types";
 import { cn, displayBaseName, formatBytes } from "../../lib/utils";
 import { Button } from "../ui/button";
+import { ROW, ROW_LABEL } from "../ui/layout";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../ui/card";
 
 export interface SourceStepProps {
@@ -68,7 +69,10 @@ export function SourceStep({
         <CardDescription>{t("source.description")}</CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-2.5">
+      <CardContent className="divide-y divide-[var(--border)]">
+        <div className={ROW}>
+          <h3 className={ROW_LABEL}>{t("source.filesLabel")}</h3>
+          <div className="min-w-0 space-y-3">
         {/* Drop Zone */}
         <div
           onDragOver={(e) => {
@@ -135,7 +139,7 @@ export function SourceStep({
                 </span>
               )}
               {zips.length > 0 && (
-                <Button variant="ghost" size="sm" onClick={onClearZips}>
+                <Button variant="ghost" size="sm" className="-me-3" onClick={onClearZips}>
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   {t("source.clearAll")}
                 </Button>
@@ -197,11 +201,15 @@ export function SourceStep({
           </div>
         </div>
 
+          </div>
+        </div>
+
         {/* Output directory */}
-        <div className="space-y-2 border-t border-[var(--border)] pt-3">
-          <label htmlFor={outputId} className="block text-xs font-medium text-[var(--foreground)]">
+        <div className={ROW}>
+          <label htmlFor={outputId} className={ROW_LABEL}>
             {t("source.outputLabel")}
           </label>
+          <div className="min-w-0 space-y-3">
           <div className="flex flex-col sm:flex-row gap-2">
             <input
               id={outputId}
@@ -224,7 +232,6 @@ export function SourceStep({
               {t("source.chooseOutput")}
             </Button>
           </div>
-        </div>
 
         {validationError && (
           <p
@@ -234,6 +241,8 @@ export function SourceStep({
             {t(`source.${validationError}`)}
           </p>
         )}
+          </div>
+        </div>
       </CardContent>
 
       <CardFooter className="justify-end">

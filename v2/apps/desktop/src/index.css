@@ -248,12 +248,14 @@ select:hover {
   }
 
   select {
+    align-items: center;
     justify-content: space-between;
     padding-inline-end: 0.75rem !important;
     background-image: none;
   }
 
   select::picker-icon {
+    display: block;
     content: "";
     inline-size: 1rem;
     block-size: 1rem;

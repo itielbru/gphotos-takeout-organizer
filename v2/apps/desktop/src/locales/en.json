@@ -22,6 +22,7 @@
     "summary": "Summary"
   },
   "source": {
+    "filesLabel": "Export files",
     "title": "Select your Takeout exports",
     "description": "Drop one or more Google Takeout ZIP archives — or a folder containing them — and choose where to save the organized library.",
     "dropTitle": "Drop ZIP archives or folders here",
