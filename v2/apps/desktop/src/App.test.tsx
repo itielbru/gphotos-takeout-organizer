@@ -38,6 +38,7 @@ describe("V2 Desktop App", () => {
 
     await expectNoA11yViolations(container);
 
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     const langSelect = screen.getByLabelText("Language");
     fireEvent.change(langSelect, { target: { value: "he" } });
 
@@ -51,6 +52,52 @@ describe("V2 Desktop App", () => {
     await expectNoA11yViolations(container);
   });
 
+  it("lets the user change away from a saved language", async () => {
+    localStorage.setItem("gphotos-v2-prefs", JSON.stringify({ locale: "he" }));
+    render(<App />);
+    await waitFor(() => expect(document.documentElement.lang).toBe("he"));
+
+    fireEvent.click(screen.getByRole("button", { name: "הגדרות" }));
+    fireEvent.change(screen.getByRole("combobox", { name: /שפה/ }), { target: { value: "en" } });
+
+    await waitFor(() => expect(document.documentElement.lang).toBe("en"));
+    expect(i18n.language).toBe("en");
+  });
+
+  it("re-translates a visible validation message when the language changes", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "he" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("יש לבחור לפחות קובץ ZIP");
+  });
+
+  it("moves focus to the new step's content", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /Choose ZIP files/i }));
+    await screen.findByText("takeout-20261215T0800-001.zip");
+    fireEvent.click(screen.getByRole("button", { name: /Browse/i }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Destination folder")).toHaveValue(
+        "C:\\Users\\Pictures\\Google Photos Organized",
+      );
+    });
+    expect(document.activeElement).not.toBe(screen.getByRole("main"));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("main")));
+  });
+
+  it("opens settings from the gear button and closes it with Escape", () => {
+    render(<App />);
+    const gear = screen.getByRole("button", { name: "Settings" });
+    expect(screen.queryByLabelText("Language")).not.toBeInTheDocument();
+    fireEvent.click(gear);
+    expect(screen.getByLabelText("Language")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByLabelText("Language")).not.toBeInTheDocument();
+    expect(gear).toHaveFocus();
+  });
+
   it("persists theme selection and syncs meta color-scheme", async () => {
     render(<App />);
 
@@ -58,6 +105,7 @@ describe("V2 Desktop App", () => {
     expect(document.documentElement.dataset.theme).toBe("system");
     expect(meta?.getAttribute("content")).toBe("light dark");
 
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     const themeSelect = screen.getByLabelText("Theme");
     fireEvent.change(themeSelect, { target: { value: "dark" } });
     expect(document.documentElement.dataset.theme).toBe("dark");
@@ -120,7 +168,7 @@ describe("V2 Desktop App", () => {
     await waitFor(
       () => {
         expect(
-          screen.getByRole("heading", { level: 2, name: /Organization complete/i }),
+          screen.getByRole("heading", { level: 2, name: /Finished, with some errors/i }),
         ).toBeInTheDocument();
       },
       { timeout: 3000 },

@@ -1,11 +1,17 @@
 {
+  "window": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close"
+  },
   "app": {
     "title": "Google Photos Takeout Organizer",
-    "subtitle": "Organize your Google Photos exports cleanly with accurate dates, locations, and albums.",
     "skipToContent": "Skip to main content",
     "previewBadge": "Browser Preview"
   },
   "controls": {
+    "settings": "Settings",
     "language": "Language",
     "theme": "Theme",
     "themeSystem": "System",
@@ -22,6 +28,7 @@
     "summary": "Summary"
   },
   "source": {
+    "filesLabel": "Export files",
     "title": "Select your Takeout exports",
     "description": "Drop one or more Google Takeout ZIP archives — or a folder containing them — and choose where to save the organized library.",
     "dropTitle": "Drop ZIP archives or folders here",
@@ -90,7 +97,7 @@
         "description": "Organize strictly by timeline"
       }
     },
-    "dryRunLabel": "Preview only (Dry Run)",
+    "dryRunLabel": "Preview only",
     "dryRunDescription": "Scan archives and build a full report without writing or copying files.",
     "advancedTitle": "Advanced options",
     "advancedHint": "Metadata controls, speed tuning, and timezone fallback",
@@ -134,9 +141,11 @@
     "title": "Organization complete",
     "titleDryRun": "Preview complete",
     "titleCancelled": "Run cancelled",
+    "titleWithErrors": "Finished, with some errors",
     "description": "Your library is ready in the destination folder.",
     "descriptionDryRun": "No files were written. Review the planned results below.",
     "descriptionCancelled": "Stopped safely. Any files already processed are listed below.",
+    "descriptionWithErrors": "Some files were not organized. Use the Errors filter below to see which.",
     "openFolder": "Open folder",
     "exportCsv": "Export CSV",
     "exportJson": "Export JSON",

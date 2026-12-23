@@ -5,7 +5,8 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        "rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] [box-shadow:var(--shadow-card)]",
+        // A step sits straight on the window: no panel, and it fills the height
+        "flex flex-1 flex-col text-[var(--foreground)]",
         className,
       )}
       {...props}
@@ -14,13 +15,13 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 }
 
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex flex-col gap-1 p-5 sm:p-6 pb-0", className)} {...props} />;
+  return <div className={cn("flex flex-col gap-1 pt-4", className)} {...props} />;
 }
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h2
-      className={cn("text-[1.0625rem] font-semibold tracking-[-0.02em] leading-snug", className)}
+      className={cn("text-[1.1875rem] font-semibold tracking-[-0.02em] leading-snug", className)}
       {...props}
     />
   );
@@ -31,14 +32,18 @@ export function CardDescription({ className, ...props }: React.HTMLAttributes<HT
 }
 
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("p-5 sm:p-6", className)} {...props} />;
+  return <div className={cn("py-2", className)} {...props} />;
 }
 
 export function CardFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] px-5 py-4 sm:px-6",
+        // Stays in view so the step's main action is reachable without scrolling
+        "sticky bottom-0 z-20 mt-auto bg-[var(--card)]",
+        // The divider runs the whole width of the window
+        "before:absolute before:top-0 before:left-[calc(50%-50vw)] before:h-px before:w-screen before:bg-[var(--border)]",
+        "flex flex-wrap items-center justify-between gap-3 py-3",
         className,
       )}
       {...props}

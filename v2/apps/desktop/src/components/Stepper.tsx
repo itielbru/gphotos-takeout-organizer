@@ -19,9 +19,8 @@ export function Stepper({ currentStep, maxReachedIndex, isRunning, onSelectStep 
   return (
     <nav
       aria-label={t("stepper.ariaLabel")}
-      className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--card)] p-1.5 [box-shadow:var(--shadow-card)]"
     >
-      <ol className="grid grid-cols-2 sm:grid-cols-4 gap-1">
+      <ol className="mx-auto grid grid-cols-4 gap-1 rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--surface-subtle)] p-1 sm:flex sm:w-fit sm:rounded-[var(--radius-pill)]">
         {STEPS.map((step, idx) => {
           const isActive = idx === activeIndex;
           const isCompleted = idx < activeIndex;
@@ -37,30 +36,20 @@ export function Stepper({ currentStep, maxReachedIndex, isRunning, onSelectStep 
                   if (canNavigate && !isActive) onSelectStep(step);
                 }}
                 className={cn(
-                  "flex w-full min-h-9 items-center gap-2 rounded-[var(--radius-control)] px-2.5 py-1.5 text-start text-xs sm:text-sm font-medium transition-colors",
+                  "flex w-full min-h-8 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-control)] px-1 py-1 text-center text-xs sm:flex-row sm:gap-1.5 sm:rounded-[var(--radius-pill)] sm:px-3.5 sm:text-start sm:text-sm font-medium transition-colors",
                   isActive
                     ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
                     : isCompleted
                       ? "text-[var(--foreground)] hover:bg-[var(--surface-hover)] cursor-pointer"
                       : canNavigate
                         ? "text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)] cursor-pointer"
-                        : "text-[var(--muted-foreground)] opacity-60 cursor-default",
+                        : "text-[var(--muted-foreground)] cursor-default",
                 )}
               >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums",
-                    isActive
-                      ? "border-current"
-                      : isCompleted
-                        ? "border-[var(--success)] text-[var(--success)]"
-                        : "border-[var(--border-strong)]",
-                  )}
-                >
-                  {isCompleted ? <Check className="h-3 w-3" /> : idx + 1}
-                </span>
-                <span className="truncate">{t(`steps.${step}`)}</span>
+                {isCompleted && (
+                  <Check className="h-4 w-4 shrink-0 text-[var(--success)]" aria-hidden="true" />
+                )}
+                <span className="max-w-full truncate">{t(`steps.${step}`)}</span>
               </button>
             </li>
           );
