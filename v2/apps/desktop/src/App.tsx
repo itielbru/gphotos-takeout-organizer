@@ -1,7 +1,8 @@
-import { type CSSProperties, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Images } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { directionFor, type SupportedLocale } from "./i18n";
+import { cn } from "./lib/utils";
 import { SettingsMenu } from "./components/SettingsMenu";
 import { WindowControls } from "./components/WindowControls";
 import { Stepper } from "./components/Stepper";
@@ -292,7 +293,6 @@ export function App() {
   return (
     <div
       dir={dir}
-      style={platform ? ({ "--chrome-h": "2rem" } as CSSProperties) : undefined}
       className="flex min-h-screen flex-col bg-[var(--background)] text-[var(--foreground)]">
       <a
         href="#main-content"
@@ -302,19 +302,20 @@ export function App() {
       </a>
 
       {/* One slim bar: name, steps, preferences. The steps drop to their own row when narrow. */}
-      {/* Stands in for the native title bar: drags the window and holds its buttons */}
-      {platform && (
-        <div data-tauri-drag-region className="sticky top-0 z-40 h-8 shrink-0 bg-[var(--card)]">
-          {platform === "windows" && <WindowControls />}
-        </div>
-      )}
-      <header className="bg-[var(--card)]">
+      {/* Doubles as the window title bar in the desktop app */}
+      <header
+        data-tauri-drag-region
+        className="sticky top-0 z-30 h-12 shrink-0 select-none bg-[var(--card)]"
+      >
+        {/* Centred on the window; below 600px it sits between the buttons */}
         <div
-          data-tauri-drag-region
-          className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 pt-1 sm:px-6"
+          className={cn(
+            "pointer-events-none absolute inset-y-0 flex items-center justify-center gap-2 min-[600px]:inset-x-0",
+            platform === "macos" ? "left-[128px] right-2" : "left-[52px]",
+            platform === "windows" ? "right-[140px]" : "right-2",
+          )}
         >
-          <div data-tauri-drag-region className="flex min-w-0 items-center gap-2">
-          <span className="pointer-events-none flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-[var(--primary)] text-[var(--primary-foreground)]">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-[var(--primary)] text-[var(--primary-foreground)] max-[599px]:hidden">
             <Images className="h-4 w-4" aria-hidden="true" />
           </span>
           <h1
@@ -326,34 +327,42 @@ export function App() {
           {!inDesktop && <Badge variant="secondary">{t("app.previewBadge")}</Badge>}
         </div>
 
-        <SettingsMenu label={t("controls.settings")}>
-          <label htmlFor={langSelectId} className="block text-xs font-medium">
-            {t("controls.language")}
-            <select
-              id={langSelectId}
-              value={locale}
-              onChange={(e) => void i18n.changeLanguage(e.target.value as SupportedLocale)}
-              className="mt-1 min-h-9 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-sm text-[var(--foreground)]"
-            >
-              <option value="en">English</option>
-              <option value="he">עברית</option>
-            </select>
-          </label>
-          <label htmlFor={themeSelectId} className="block text-xs font-medium">
-            {t("controls.theme")}
-            <select
-              id={themeSelectId}
-              value={theme}
-              onChange={(e) => setTheme(e.target.value as ThemeMode)}
-              className="mt-1 min-h-9 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-sm text-[var(--foreground)]"
-            >
-              <option value="system">{t("controls.themeSystem")}</option>
-              <option value="light">{t("controls.themeLight")}</option>
-              <option value="dark">{t("controls.themeDark")}</option>
-            </select>
-          </label>
-        </SettingsMenu>
+        <div
+          className={cn(
+            "absolute inset-y-0 flex items-center",
+            platform === "macos" ? "left-[84px]" : "left-2",
+          )}
+        >
+          <SettingsMenu label={t("controls.settings")}>
+            <label htmlFor={langSelectId} className="block text-xs font-medium">
+              {t("controls.language")}
+              <select
+                id={langSelectId}
+                value={locale}
+                onChange={(e) => void i18n.changeLanguage(e.target.value as SupportedLocale)}
+                className="mt-1 min-h-9 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-sm text-[var(--foreground)]"
+              >
+                <option value="en">English</option>
+                <option value="he">עברית</option>
+              </select>
+            </label>
+            <label htmlFor={themeSelectId} className="block text-xs font-medium">
+              {t("controls.theme")}
+              <select
+                id={themeSelectId}
+                value={theme}
+                onChange={(e) => setTheme(e.target.value as ThemeMode)}
+                className="mt-1 min-h-9 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-sm text-[var(--foreground)]"
+              >
+                <option value="system">{t("controls.themeSystem")}</option>
+                <option value="light">{t("controls.themeLight")}</option>
+                <option value="dark">{t("controls.themeDark")}</option>
+              </select>
+            </label>
+          </SettingsMenu>
         </div>
+
+        {platform === "windows" && <WindowControls />}
       </header>
 
       <div className="border-b border-[var(--border)] bg-[var(--card)] px-4 pb-3 pt-2">

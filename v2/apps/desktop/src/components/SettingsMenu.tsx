@@ -41,7 +41,6 @@ export function SettingsMenu({ label, children }: { label: string; children: Rea
         ref={buttonRef}
         variant="ghost"
         size="icon"
-        className="-me-2"
         aria-label={label}
         title={label}
         aria-expanded={open}
@@ -55,7 +54,7 @@ export function SettingsMenu({ label, children }: { label: string; children: Rea
           id={panelId}
           role="group"
           aria-label={label}
-          className="absolute end-0 top-full z-30 mt-1 w-56 space-y-3 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--card)] p-3 [box-shadow:0_8px_24px_-6px_rgba(0,0,0,0.25)]"
+          className="absolute left-0 top-full z-30 mt-1 w-56 space-y-3 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--card)] p-3 [box-shadow:0_8px_24px_-6px_rgba(0,0,0,0.25)]"
         >
           {children}
         </div>
