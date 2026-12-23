@@ -159,14 +159,14 @@ export function SummaryStep({
       <CardContent className="space-y-3">
         {/* KPI Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 px-3 py-2">
+          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 px-3 py-2 text-center">
             <div className="text-xs text-[var(--muted-foreground)]">{t("summary.stats.total")}</div>
             <div className="font-mono-geist text-lg font-semibold tabular-nums">
               {nf.format(report.totalMedia)}
             </div>
           </div>
 
-          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 px-3 py-2">
+          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 px-3 py-2 text-center">
             <div className="text-xs text-[var(--muted-foreground)]">
               {t("summary.stats.metadata")}
             </div>
@@ -175,7 +175,7 @@ export function SummaryStep({
             </div>
           </div>
 
-          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 px-3 py-2">
+          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 px-3 py-2 text-center">
             <div className="text-xs text-[var(--muted-foreground)]">
               {t("summary.stats.duplicates")}
             </div>
@@ -184,7 +184,7 @@ export function SummaryStep({
             </div>
           </div>
 
-          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 px-3 py-2">
+          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 px-3 py-2 text-center">
             <div className="text-xs text-[var(--muted-foreground)]">
               {t("summary.stats.errors")}
             </div>
@@ -216,7 +216,7 @@ export function SummaryStep({
                     aria-pressed={active}
                     onClick={() => setStatusFilter(key)}
                     className={cn(
-                      "min-h-8 rounded-[var(--radius-pill)] border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
+                      "inline-flex min-h-8 items-center justify-center rounded-[var(--radius-pill)] border px-3 text-xs font-medium transition-colors cursor-pointer",
                       active
                         ? "border-transparent bg-[var(--primary)] text-[var(--primary-foreground)]"
                         : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]",

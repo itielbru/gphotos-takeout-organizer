@@ -76,6 +76,7 @@ All UI surfaces, borders, text, and controls MUST consume semantic CSS custom pr
 ## 5. Layout, RTL & Accessibility Rules (Do's & Don'ts)
 
 - **Top bar:** app name, steps and a gear button that holds language and theme; the steps take their own row when they do not fit.
+- **Framed content:** the step bar sits in one frame; text in chips, segments and number tiles is centred in its frame.
 - **Single choices:** a labelled row with a segmented control of native radios; only the selected option is explained underneath.
 
 ### Do

@@ -297,7 +297,7 @@ export function App() {
 
       {/* One slim bar: name, steps, preferences. The steps drop to their own row when narrow. */}
       <header className="border-b border-[var(--border)] bg-[var(--card)]">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-1.5 sm:px-6">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-1 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-[var(--primary)] text-[var(--primary-foreground)]">
               <Images className="h-4 w-4" aria-hidden="true" />
@@ -347,7 +347,7 @@ export function App() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-4xl px-4 py-3 sm:px-6">
+      <div className="mx-auto max-w-4xl px-4 py-2 sm:px-6">
         {/* Active Step */}
         <main ref={mainRef} id="main-content" tabIndex={-1} className="outline-none">
           {step === "source" && (

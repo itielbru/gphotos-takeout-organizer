@@ -100,14 +100,14 @@ export function RunStep({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 p-3.5">
+          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 p-3.5 text-center">
             <div className="text-xs text-[var(--muted-foreground)]">{t("run.processed")}</div>
             <div className="mt-1 font-mono-geist text-sm sm:text-base font-semibold tabular-nums">
               {total > 0 ? `${nf.format(processed)} / ${nf.format(total)}` : "—"}
             </div>
           </div>
 
-          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 p-3.5">
+          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 p-3.5 text-center">
             <div className="text-xs text-[var(--muted-foreground)]">{t("run.speed")}</div>
             <div className="mt-1 font-mono-geist text-sm sm:text-base font-semibold tabular-nums">
               {progress && progress.itemsPerSecond > 0
@@ -116,7 +116,7 @@ export function RunStep({
             </div>
           </div>
 
-          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 p-3.5">
+          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 p-3.5 text-center">
             <div className="text-xs text-[var(--muted-foreground)]">{t("run.eta")}</div>
             <div className="mt-1 font-mono-geist text-sm sm:text-base font-semibold tabular-nums">
               {formatDuration(progress?.etaSeconds, locale)}
