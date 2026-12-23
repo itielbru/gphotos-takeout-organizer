@@ -111,8 +111,12 @@ export function App() {
     };
   }, [initialPrefs.cpuParallelism]);
 
-  // Restore persisted locale once if stored
+  // Restore persisted locale once if stored. `i18n` gets a new identity on every
+  // language change, so without the guard this would undo the user's choice.
+  const localeRestored = useRef(false);
   useEffect(() => {
+    if (localeRestored.current) return;
+    localeRestored.current = true;
     if (initialPrefs.locale && initialPrefs.locale !== i18n.language) {
       void i18n.changeLanguage(initialPrefs.locale);
     }

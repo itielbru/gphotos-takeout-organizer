@@ -52,6 +52,18 @@ describe("V2 Desktop App", () => {
     await expectNoA11yViolations(container);
   });
 
+  it("lets the user change away from a saved language", async () => {
+    localStorage.setItem("gphotos-v2-prefs", JSON.stringify({ locale: "he" }));
+    const { container } = render(<App />);
+    await waitFor(() => expect(document.documentElement.lang).toBe("he"));
+
+    fireEvent.click(container.querySelector("header button[aria-expanded]")!);
+    fireEvent.change(container.querySelector("select")!, { target: { value: "en" } });
+
+    await waitFor(() => expect(document.documentElement.lang).toBe("en"));
+    expect(i18n.language).toBe("en");
+  });
+
   it("re-translates a visible validation message when the language changes", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
