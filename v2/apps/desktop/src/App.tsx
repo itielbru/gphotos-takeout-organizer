@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Images } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { directionFor, type SupportedLocale } from "./i18n";
-import { cn } from "./lib/utils";
 import { SettingsMenu } from "./components/SettingsMenu";
 import { WindowControls } from "./components/WindowControls";
 import { Stepper } from "./components/Stepper";
@@ -291,7 +290,10 @@ export function App() {
   };
 
   return (
-    <div dir={dir} className="flex min-h-screen flex-col bg-[var(--background)] text-[var(--foreground)]">
+    <div
+      dir={dir}
+      style={platform ? ({ "--chrome-h": "2rem" } as CSSProperties) : undefined}
+      className="flex min-h-screen flex-col bg-[var(--background)] text-[var(--foreground)]">
       <a
         href="#main-content"
         className="visually-hidden fixed top-3 start-3 z-50 rounded-[var(--radius-control)] bg-[var(--primary)] px-3 py-2 text-xs font-medium text-[var(--primary-foreground)]"
@@ -300,17 +302,19 @@ export function App() {
       </a>
 
       {/* One slim bar: name, steps, preferences. The steps drop to their own row when narrow. */}
-      {/* Doubles as the window title bar in the desktop app */}
-      <header
-        data-tauri-drag-region
-        className={cn(
-          "sticky top-0 z-30 flex h-12 shrink-0 select-none items-center justify-between gap-3 bg-[var(--card)] px-4",
-          platform === "windows" && "pr-[150px]",
-          platform === "macos" && "pl-[84px]",
-        )}
-      >
-        <div data-tauri-drag-region className="flex h-full min-w-0 items-center gap-2">
-          <span className="pointer-events-none flex h-7 w-7 shrink-0 max-[479px]:hidden items-center justify-center rounded-[var(--radius-control)] bg-[var(--primary)] text-[var(--primary-foreground)]">
+      {/* Stands in for the native title bar: drags the window and holds its buttons */}
+      {platform && (
+        <div data-tauri-drag-region className="sticky top-0 z-40 h-8 shrink-0 bg-[var(--card)]">
+          {platform === "windows" && <WindowControls />}
+        </div>
+      )}
+      <header className="bg-[var(--card)]">
+        <div
+          data-tauri-drag-region
+          className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 pt-1 sm:px-6"
+        >
+          <div data-tauri-drag-region className="flex min-w-0 items-center gap-2">
+          <span className="pointer-events-none flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-[var(--primary)] text-[var(--primary-foreground)]">
             <Images className="h-4 w-4" aria-hidden="true" />
           </span>
           <h1
@@ -349,10 +353,10 @@ export function App() {
             </select>
           </label>
         </SettingsMenu>
-        {platform === "windows" && <WindowControls />}
+        </div>
       </header>
 
-      <div className="border-b border-[var(--border)] bg-[var(--card)] px-4 pb-3 pt-1">
+      <div className="border-b border-[var(--border)] bg-[var(--card)] px-4 pb-3 pt-2">
         <Stepper
           currentStep={step}
           maxReachedIndex={maxReachedIndex}
