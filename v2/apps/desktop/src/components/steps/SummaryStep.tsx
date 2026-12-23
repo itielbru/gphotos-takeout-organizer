@@ -153,76 +153,44 @@ export function SummaryStep({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {!report.dryRun && outputDir && (
-              <Button size="sm" onClick={onOpenFolder}>
-                <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                {t("summary.openFolder")}
-              </Button>
-            )}
-            <Button variant="secondary" size="sm" onClick={() => onExport("csv")}>
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              {t("summary.exportCsv")}
-            </Button>
-            <Button variant="secondary" size="sm" onClick={() => onExport("json")}>
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              {t("summary.exportJson")}
-            </Button>
-          </div>
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-5">
-        {exportNotice && (
-          <p
-            role="status"
-            className={cn(
-              "rounded-[var(--radius-control)] border px-3 py-2 text-xs",
-              exportNotice.kind === "ok"
-                ? "border-[var(--success)]/30 bg-[var(--success-soft)] text-[var(--success)]"
-                : "border-[var(--destructive)]/30 bg-[var(--destructive-soft)] text-[var(--destructive)]",
-            )}
-          >
-            {exportNotice.kind === "ok"
-              ? t("summary.exportSuccess")
-              : t("summary.exportError", { message: exportNotice.message })}
-          </p>
-        )}
-
+      <CardContent className="space-y-3">
         {/* KPI Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 p-3.5">
+          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 px-3 py-2">
             <div className="text-xs text-[var(--muted-foreground)]">{t("summary.stats.total")}</div>
-            <div className="mt-1 font-mono-geist text-xl font-semibold tabular-nums">
+            <div className="font-mono-geist text-lg font-semibold tabular-nums">
               {nf.format(report.totalMedia)}
             </div>
           </div>
 
-          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 p-3.5">
+          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 px-3 py-2">
             <div className="text-xs text-[var(--muted-foreground)]">
               {t("summary.stats.metadata")}
             </div>
-            <div className="mt-1 font-mono-geist text-xl font-semibold tabular-nums text-[var(--success)]">
+            <div className="font-mono-geist text-lg font-semibold tabular-nums text-[var(--success)]">
               {nf.format(report.metadataWritten)}
             </div>
           </div>
 
-          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 p-3.5">
+          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 px-3 py-2">
             <div className="text-xs text-[var(--muted-foreground)]">
               {t("summary.stats.duplicates")}
             </div>
-            <div className="mt-1 font-mono-geist text-xl font-semibold tabular-nums text-[var(--warning)]">
+            <div className="font-mono-geist text-lg font-semibold tabular-nums text-[var(--warning)]">
               {nf.format(report.duplicates)}
             </div>
           </div>
 
-          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 p-3.5">
+          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 px-3 py-2">
             <div className="text-xs text-[var(--muted-foreground)]">
               {t("summary.stats.errors")}
             </div>
             <div
               className={cn(
-                "mt-1 font-mono-geist text-xl font-semibold tabular-nums",
+                "font-mono-geist text-lg font-semibold tabular-nums",
                 report.errors > 0 ? "text-[var(--destructive)]" : "text-[var(--foreground)]",
               )}
             >
@@ -232,7 +200,7 @@ export function SummaryStep({
         </div>
 
         {/* Per-file results viewer (ROADMAP 3.2) */}
-        <div className="space-y-3 border-t border-[var(--border)] pt-5">
+        <div className="space-y-3 border-t border-[var(--border)] pt-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 id={tableCaptionId} className="text-sm font-semibold text-[var(--foreground)]">
               {t("summary.viewerTitle")}
@@ -307,7 +275,7 @@ export function SummaryStep({
             tabIndex={0}
             role="region"
             aria-labelledby={tableCaptionId}
-            className="results-table-region max-h-[380px] overflow-auto rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)]"
+            className="results-table-region max-h-[max(140px,calc(100vh-460px))] overflow-auto rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)]"
           >
             {filtered.length === 0 ? (
               <p className="px-4 py-8 text-center text-xs text-[var(--muted-foreground)]">
@@ -420,8 +388,40 @@ export function SummaryStep({
         </div>
       </CardContent>
 
-      <CardFooter className="justify-end">
-        <Button variant="secondary" onClick={onNewRun}>
+      <CardFooter>
+        {exportNotice && (
+          <p
+            role="status"
+            className={cn(
+              "w-full rounded-[var(--radius-control)] border px-3 py-1.5 text-xs",
+              exportNotice.kind === "ok"
+                ? "border-[var(--success)]/30 bg-[var(--success-soft)] text-[var(--success)]"
+                : "border-[var(--destructive)]/30 bg-[var(--destructive-soft)] text-[var(--destructive)]",
+            )}
+          >
+            {exportNotice.kind === "ok"
+              ? t("summary.exportSuccess")
+              : t("summary.exportError", { message: exportNotice.message })}
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          {!report.dryRun && outputDir && (
+            <Button size="sm" onClick={onOpenFolder}>
+              <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("summary.openFolder")}
+            </Button>
+          )}
+          <Button variant="secondary" size="sm" onClick={() => onExport("csv")}>
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            {t("summary.exportCsv")}
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => onExport("json")}>
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            {t("summary.exportJson")}
+          </Button>
+        </div>
+        <Button variant="ghost" size="sm" onClick={onNewRun}>
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           {t("summary.newRun")}
         </Button>

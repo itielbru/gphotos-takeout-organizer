@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Archive, FolderOpen, FolderPlus, Trash2, Upload, X } from "lucide-react";
+import { Archive, FolderOpen, FolderPlus, Trash2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { SelectedZip } from "../../lib/types";
 import { cn, displayBaseName, formatBytes } from "../../lib/utils";
@@ -68,7 +68,7 @@ export function SourceStep({
         <CardDescription>{t("source.description")}</CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-5">
+      <CardContent className="space-y-3">
         {/* Drop Zone */}
         <div
           onDragOver={(e) => {
@@ -85,15 +85,12 @@ export function SourceStep({
             }
           }}
           className={cn(
-            "flex flex-col items-center justify-center gap-3 rounded-[var(--radius-card)] border border-dashed px-5 py-7 text-center transition-colors",
+            "flex flex-col items-center justify-center gap-2 rounded-[var(--radius-card)] border border-dashed px-5 py-4 text-center transition-colors",
             highlighted
               ? "border-[var(--primary)] bg-[var(--surface-hover)]"
               : "border-[var(--border-strong)] bg-[var(--surface-subtle)]/60",
           )}
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)]">
-            <Upload className="h-4 w-4 text-[var(--foreground)]" aria-hidden="true" />
-          </div>
           <div className="space-y-1">
             <p className="text-sm font-medium text-[var(--foreground)]">
               {highlighted ? t("source.dropActive") : t("source.dropTitle")}
@@ -148,11 +145,11 @@ export function SourceStep({
 
           <div className="overflow-hidden rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)]">
             {zips.length === 0 ? (
-              <p className="px-4 py-5 text-center text-xs text-[var(--muted-foreground)]">
+              <p className="px-4 py-3 text-center text-xs text-[var(--muted-foreground)]">
                 {t("source.emptyList")}
               </p>
             ) : (
-              <ul className="divide-y divide-[var(--border)] max-h-56 overflow-y-auto">
+              <ul className="divide-y divide-[var(--border)] max-h-32 overflow-y-auto">
                 {zips.map((zip) => {
                   const base = displayBaseName(zip.path);
                   return (
@@ -201,7 +198,7 @@ export function SourceStep({
         </div>
 
         {/* Output directory */}
-        <div className="space-y-2 border-t border-[var(--border)] pt-4">
+        <div className="space-y-2 border-t border-[var(--border)] pt-3">
           <label htmlFor={outputId} className="block text-xs font-medium text-[var(--foreground)]">
             {t("source.outputLabel")}
           </label>

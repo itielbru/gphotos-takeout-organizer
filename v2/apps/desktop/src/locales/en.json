@@ -1,7 +1,6 @@
 {
   "app": {
     "title": "Google Photos Takeout Organizer",
-    "subtitle": "Organize your Google Photos exports cleanly with accurate dates, locations, and albums.",
     "skipToContent": "Skip to main content",
     "previewBadge": "Browser Preview"
   },
@@ -90,7 +89,7 @@
         "description": "Organize strictly by timeline"
       }
     },
-    "dryRunLabel": "Preview only (Dry Run)",
+    "dryRunLabel": "Preview only",
     "dryRunDescription": "Scan archives and build a full report without writing or copying files.",
     "advancedTitle": "Advanced options",
     "advancedHint": "Metadata controls, speed tuning, and timezone fallback",

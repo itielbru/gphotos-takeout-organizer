@@ -1,7 +1,6 @@
 {
   "app": {
     "title": "מארגן Google Photos Takeout",
-    "subtitle": "ארגון נקי של תמונות וסרטונים מ-Google Photos עם תאריכים, מיקומים ואלבומים מדויקים.",
     "skipToContent": "דלג לתוכן הראשי",
     "previewBadge": "תצוגת דפדפן"
   },
@@ -90,7 +89,7 @@
         "description": "סידור לפי תאריך בלבד"
       }
     },
-    "dryRunLabel": "הרצת ניסיון בלבד (Dry Run)",
+    "dryRunLabel": "ניסיון בלבד",
     "dryRunDescription": "סורק הכול ומפיק דוח מלא בלי להעתיק או לשנות קבצים בפועל.",
     "advancedTitle": "אפשרויות מתקדמות",
     "advancedHint": "הטמעת נתונים, מקביליות ואזור זמן ברירת מחדל",

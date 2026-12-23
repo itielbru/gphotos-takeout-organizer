@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { Globe, Images, Monitor, Moon, Sun } from "lucide-react";
+import { Images } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { directionFor, type SupportedLocale } from "./i18n";
 import { Stepper } from "./components/Stepper";
@@ -285,8 +285,6 @@ export function App() {
     }
   };
 
-  const ThemeIcon = theme === "light" ? Sun : theme === "dark" ? Moon : Monitor;
-
   return (
     <div dir={dir} className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
       <a
@@ -296,72 +294,57 @@ export function App() {
         {t("app.skipToContent")}
       </a>
 
-      <div className="mx-auto flex max-w-4xl flex-col gap-5 px-4 py-5 sm:px-6 sm:py-7">
-        {/* Minimal Vercel Header */}
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] [box-shadow:var(--shadow-card)]">
-              <Images className="h-4 w-4 text-[var(--foreground)]" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg sm:text-xl font-semibold tracking-[-0.025em] leading-tight">
-                  {t("app.title")}
-                </h1>
-                {!inDesktop && <Badge variant="secondary">{t("app.previewBadge")}</Badge>}
-              </div>
-              <p className="mt-0.5 text-xs sm:text-sm text-[var(--muted-foreground)]">
-                {t("app.subtitle")}
-              </p>
-            </div>
+      {/* One slim bar: name, steps, preferences. The steps drop to their own row when narrow. */}
+      <header className="border-b border-[var(--border)] bg-[var(--card)]">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            <Images className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <h1 className="text-sm font-semibold tracking-[-0.02em] leading-tight">
+              {t("app.title")}
+            </h1>
+            {!inDesktop && <Badge variant="secondary">{t("app.previewBadge")}</Badge>}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1.5">
-              <Globe className="h-4 w-4 text-[var(--muted-foreground)]" aria-hidden="true" />
-              <label htmlFor={langSelectId} className="visually-hidden">
-                {t("controls.language")}
-              </label>
-              <select
-                id={langSelectId}
-                aria-label={t("controls.language")}
-                value={locale}
-                onChange={(e) => void i18n.changeLanguage(e.target.value as SupportedLocale)}
-                className="min-h-9 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs sm:text-sm text-[var(--foreground)]"
-              >
-                <option value="en">English</option>
-                <option value="he">עברית</option>
-              </select>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <ThemeIcon className="h-4 w-4 text-[var(--muted-foreground)]" aria-hidden="true" />
-              <label htmlFor={themeSelectId} className="visually-hidden">
-                {t("controls.theme")}
-              </label>
-              <select
-                id={themeSelectId}
-                aria-label={t("controls.theme")}
-                value={theme}
-                onChange={(e) => setTheme(e.target.value as ThemeMode)}
-                className="min-h-9 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs sm:text-sm text-[var(--foreground)]"
-              >
-                <option value="system">{t("controls.themeSystem")}</option>
-                <option value="light">{t("controls.themeLight")}</option>
-                <option value="dark">{t("controls.themeDark")}</option>
-              </select>
-            </div>
+          <div className="order-last w-full">
+            <Stepper
+              currentStep={step}
+              maxReachedIndex={maxReachedIndex}
+              isRunning={isRunning}
+              onSelectStep={(next) => setStep(next)}
+            />
           </div>
-        </header>
 
-        {/* Responsive 4-step wizard bar */}
-        <Stepper
-          currentStep={step}
-          maxReachedIndex={maxReachedIndex}
-          isRunning={isRunning}
-          onSelectStep={(next) => setStep(next)}
-        />
+          <div className="flex items-center gap-2">
+            <label htmlFor={langSelectId} className="visually-hidden">
+              {t("controls.language")}
+            </label>
+            <select
+              id={langSelectId}
+              value={locale}
+              onChange={(e) => void i18n.changeLanguage(e.target.value as SupportedLocale)}
+              className="min-h-8 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-xs text-[var(--foreground)]"
+            >
+              <option value="en">English</option>
+              <option value="he">עברית</option>
+            </select>
+            <label htmlFor={themeSelectId} className="visually-hidden">
+              {t("controls.theme")}
+            </label>
+            <select
+              id={themeSelectId}
+              value={theme}
+              onChange={(e) => setTheme(e.target.value as ThemeMode)}
+              className="min-h-8 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-xs text-[var(--foreground)]"
+            >
+              <option value="system">{t("controls.themeSystem")}</option>
+              <option value="light">{t("controls.themeLight")}</option>
+              <option value="dark">{t("controls.themeDark")}</option>
+            </select>
+          </div>
+        </div>
+      </header>
 
+      <div className="mx-auto max-w-4xl px-4 py-3 sm:px-6">
         {/* Active Step */}
         <main ref={mainRef} id="main-content" tabIndex={-1} className="outline-none">
           {step === "source" && (

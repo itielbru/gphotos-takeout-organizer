@@ -180,6 +180,14 @@ html {
   scroll-padding-block-end: 5rem;
 }
 
+::selection {
+  background: color-mix(in srgb, var(--focus-ring) 30%, transparent);
+}
+
+* {
+  scrollbar-color: var(--border-strong) transparent;
+}
+
 body {
   margin: 0;
   background-color: var(--background);

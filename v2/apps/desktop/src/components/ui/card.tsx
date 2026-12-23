@@ -14,7 +14,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 }
 
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex flex-col gap-1 p-5 sm:p-6 pb-0", className)} {...props} />;
+  return <div className={cn("flex flex-col gap-0.5 px-4 pt-4 sm:px-5", className)} {...props} />;
 }
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
@@ -31,7 +31,7 @@ export function CardDescription({ className, ...props }: React.HTMLAttributes<HT
 }
 
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("p-5 sm:p-6", className)} {...props} />;
+  return <div className={cn("p-4 sm:px-5", className)} {...props} />;
 }
 
 export function CardFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
@@ -40,7 +40,7 @@ export function CardFooter({ className, ...props }: React.HTMLAttributes<HTMLDiv
       className={cn(
         // Stays in view so the step's main action is reachable without scrolling
         "sticky bottom-0 z-20 rounded-b-[var(--radius-card)] bg-[var(--card)]",
-        "flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] px-5 py-4 sm:px-6",
+        "flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] px-4 py-3 sm:px-5",
         className,
       )}
       {...props}

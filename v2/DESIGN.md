@@ -13,6 +13,7 @@ v2 is built fresh from first principles with all lessons learned from v1. It pre
 - **Stark clarity over decoration:** High-contrast monochrome surfaces, crisp `1px` borders, subtle elevation, generous whitespace, and restrained semantic accents only for state (success, warning, destructive).
 - **Approachable consumer flow:** 4 calm wizard steps (**Source → Options → Processing → Summary**). Default options fit 90% of libraries; power-user controls (`CPU/ExifTool parallelism`, `EXIF fallback`, `Resume`) live inside a collapsed native `<details>` disclosure.
 - **Invisible ExifTool:** Metadata embedding is a silent built-in engine capability. Never show technical "ExifTool detected" banners or leave `*_original` files; surface only plain-language recovery guidance if an unexpected failure occurs.
+- **One step, one screen:** At the default `960×700` window each step fits without scrolling (results scroll inside their table). The footer with the step's actions is sticky.
 - **Responsive down to `440px`:** Every header, stepper, option grid, and results table adapts smoothly to narrow windows without horizontal clipping or mid-word breaks (fixing the v1 440-DIP stepper/wrapping issue).
 
 ---
@@ -50,7 +51,7 @@ All UI surfaces, borders, text, and controls MUST consume semantic CSS custom pr
 - **Sans stack:** `"Geist", "Inter", "Rubik", "Heebo", "Noto Sans Hebrew", system-ui, -apple-system, sans-serif`
 - **Monospace stack (paths, filenames, counters):** `"Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`
 - **Scale:**
-  - App title (`<h1>`): `1.25rem` (`20px`), weight `600`, tracking `-0.025em`
+  - App title (`<h1>`): `0.875rem` (`14px`), in the slim top bar, weight `600`, tracking `-0.025em`
   - Step title (`<h2>`): `1.0625rem` (`17px`), weight `600`, tracking `-0.02em`
   - Section/Group label (`<h3>`): `0.8125rem` (`13px`), weight `500`, `--muted-foreground`
   - Body / controls: `0.875rem` (`14px`), line-height `1.5`
@@ -73,6 +74,9 @@ All UI surfaces, borders, text, and controls MUST consume semantic CSS custom pr
 ---
 
 ## 5. Layout, RTL & Accessibility Rules (Do's & Don'ts)
+
+- **Top bar:** app name, steps and preferences; the steps take their own row when they do not fit.
+- **Single choices:** a labelled row with a segmented control of native radios; only the selected option is explained underneath.
 
 ### Do
 - Use **CSS logical properties** (`padding-inline`, `margin-inline`, `text-start`, `border-inline-start`, `inset-inline-start`) so English LTR and Hebrew RTL mirror automatically.

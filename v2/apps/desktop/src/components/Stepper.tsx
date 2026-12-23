@@ -19,9 +19,8 @@ export function Stepper({ currentStep, maxReachedIndex, isRunning, onSelectStep 
   return (
     <nav
       aria-label={t("stepper.ariaLabel")}
-      className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--card)] p-1.5 [box-shadow:var(--shadow-card)]"
     >
-      <ol className="grid grid-cols-2 sm:grid-cols-4 gap-1">
+      <ol className="grid grid-cols-4 gap-1 sm:flex sm:justify-center">
         {STEPS.map((step, idx) => {
           const isActive = idx === activeIndex;
           const isCompleted = idx < activeIndex;
@@ -37,14 +36,14 @@ export function Stepper({ currentStep, maxReachedIndex, isRunning, onSelectStep 
                   if (canNavigate && !isActive) onSelectStep(step);
                 }}
                 className={cn(
-                  "flex w-full min-h-9 items-center gap-2 rounded-[var(--radius-control)] px-2.5 py-1.5 text-start text-xs sm:text-sm font-medium transition-colors",
+                  "flex w-full min-h-9 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-control)] px-1 py-1 text-center text-xs sm:flex-row sm:gap-2 sm:rounded-[var(--radius-pill)] sm:px-3 sm:text-start sm:text-sm font-medium transition-colors",
                   isActive
                     ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
                     : isCompleted
                       ? "text-[var(--foreground)] hover:bg-[var(--surface-hover)] cursor-pointer"
                       : canNavigate
                         ? "text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)] cursor-pointer"
-                        : "text-[var(--muted-foreground)] opacity-60 cursor-default",
+                        : "text-[var(--muted-foreground)] cursor-default",
                 )}
               >
                 <span
@@ -60,7 +59,7 @@ export function Stepper({ currentStep, maxReachedIndex, isRunning, onSelectStep 
                 >
                   {isCompleted ? <Check className="h-3 w-3" /> : idx + 1}
                 </span>
-                <span className="truncate">{t(`steps.${step}`)}</span>
+                <span className="max-w-full truncate">{t(`steps.${step}`)}</span>
               </button>
             </li>
           );
