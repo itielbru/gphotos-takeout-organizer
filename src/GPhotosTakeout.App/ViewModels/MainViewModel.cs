@@ -81,6 +81,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         S = Localization.For(lang);
         FlowDirection = Localization.FlowFor(lang);
         OnPropertyChanged(nameof(SummaryText));
+        OnPropertyChanged(nameof(LiveErrorText));
         PersistSettings();
     }
 

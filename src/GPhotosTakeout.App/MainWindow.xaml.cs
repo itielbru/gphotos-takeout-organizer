@@ -67,6 +67,15 @@ public sealed partial class MainWindow : Window
             WizardStep.Processing => StartButton,
             _ => OpenOutputButton,
         };
+        // A collapsed step keeps its scroll offset, which can leave the focused control out of
+        // view when the step is shown again (#86).
+        var scroller = Vm.Step switch
+        {
+            WizardStep.Source => SourceScroller,
+            WizardStep.Options => OptionsScroller,
+            _ => null,
+        };
+        scroller?.ChangeView(null, 0, null, disableAnimation: true);
         target.Focus(FocusState.Programmatic);
     }
 
