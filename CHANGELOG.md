@@ -11,6 +11,10 @@ All notable changes to this project are documented here. The format is based on
 - The step indicator shrinks to fit a narrow window (#89).
 - The time-zone box is aligned with the other option boxes (#88).
 - The tooltip of a file's remove button names the `Delete` key (#87).
+- In a narrow or short window, steps 1 and 3 scroll, so their buttons can be reached (#89).
+- Summary buttons and cards are each sized to their own content, so longer labels are no longer truncated (#89).
+- Returning to step 1 or 2 scrolls back to the top, so the focused control is visible (#86).
+- The live error counter on step 3 follows a language switch (#88).
 
 ## [1.4.0] - 2026-12-15
 
