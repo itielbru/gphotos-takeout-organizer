@@ -5,9 +5,9 @@ use std::sync::Mutex;
 
 use clap::{Parser, ValueEnum};
 use gphotos_core::{
-    default_fallback_time_zone, expand_input_paths, locate_exiftool, validate_auxiliary_path,
-    write_report_csv, write_report_json, AlbumStrategy, DuplicateHandling, OutputStructure,
-    ProcessingOptions, ProcessingPipeline, ProcessingProgress,
+    default_fallback_time_zone, default_log_path, expand_input_paths, locate_exiftool,
+    validate_auxiliary_path, write_report_csv, write_report_json, AlbumStrategy, DuplicateHandling,
+    OutputStructure, ProcessingOptions, ProcessingPipeline, ProcessingProgress,
 };
 
 // Exit codes matching v1: 0 ok, 1 completed with errors, 2 invalid options, 3 cancelled.
@@ -129,6 +129,14 @@ struct Cli {
     /// Write a per-file report (.csv or .json).
     #[arg(long)]
     report: Option<PathBuf>,
+
+    /// Write the run log here (default: the GPhotosTakeout logs folder).
+    #[arg(long, conflicts_with = "no_log")]
+    log: Option<PathBuf>,
+
+    /// Do not write a log file.
+    #[arg(long)]
+    no_log: bool,
 }
 
 impl Cli {
@@ -136,6 +144,16 @@ impl Cli {
         let mut all = self.inputs.clone();
         all.extend(self.positional_inputs.iter().cloned());
         all
+    }
+
+    fn log_path(&self) -> Option<String> {
+        if self.no_log {
+            return None;
+        }
+        self.log
+            .clone()
+            .or_else(default_log_path)
+            .map(|p| p.to_string_lossy().into_owned())
     }
 
     fn build_options(
@@ -154,6 +172,7 @@ impl Cli {
             write_metadata: !self.no_metadata,
             use_exif_fallback: !self.no_exif_fallback,
             dry_run: self.dry_run,
+            log_path: self.log_path(),
             ..ProcessingOptions::default()
         };
         if let Some(cpu) = self.cpu {
@@ -226,6 +245,14 @@ fn run_cli(cli: &Cli) -> u8 {
         }
     }
 
+    // The log is appended to while running, so it cannot also be the report.
+    if let (Some(report), Some(log)) = (cli.report.as_ref(), options.log_path.as_ref()) {
+        if validate_auxiliary_path(std::slice::from_ref(log), report).is_err() {
+            eprintln!("Error: --report and --log must be different files.");
+            return EXIT_INVALID;
+        }
+    }
+
     println!(
         "gptakeout v{}{}",
         gphotos_core::crate_version(),
@@ -239,6 +266,9 @@ fn run_cli(cli: &Cli) -> u8 {
     match options.exiftool_path.as_deref() {
         Some(path) if options.write_metadata => println!("  metadata: on ({path})"),
         _ => println!("  metadata: off"),
+    }
+    if let Some(ref log) = options.log_path {
+        println!("  log: {log}");
     }
     println!();
 
