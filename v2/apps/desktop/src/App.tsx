@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Globe, Images, Monitor, Moon, Sun } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { directionFor, type SupportedLocale } from "./i18n";
@@ -82,7 +82,7 @@ export function App() {
   const [progress, setProgress] = useState<ProcessingProgressEvent | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
   const [report, setReport] = useState<ProcessingReport | null>(null);
-  const [exportNotice, setExportNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(
+  const [exportNotice, setExportNotice] = useState<{ kind: "ok" } | { kind: "error"; message: string } | null>(
     null,
   );
 
@@ -119,6 +119,16 @@ export function App() {
     document.documentElement.dir = dir;
     document.title = `${t(`steps.${step}`)} | ${t("app.title")}`;
   }, [locale, dir, step, t]);
+
+  // A new step starts at the top, with focus on its content (not on the first load)
+  const mainRef = useRef<HTMLElement>(null);
+  const shownStep = useRef(step);
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    document.documentElement.scrollTop = 0;
+    mainRef.current?.focus({ preventScroll: true });
+  }, [step]);
 
   // Sync theme with <meta name="color-scheme">, dataset, and cross-tab storage events
   useEffect(() => {
@@ -267,11 +277,11 @@ export function App() {
         format === "csv" ? t("summary.exportCsv") : t("summary.exportJson"),
       );
       if (saved) {
-        setExportNotice({ kind: "ok", text: t("summary.exportSuccess") });
+        setExportNotice({ kind: "ok" });
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      setExportNotice({ kind: "error", text: t("summary.exportError", { message: msg }) });
+      setExportNotice({ kind: "error", message: msg });
     }
   };
 
@@ -353,7 +363,7 @@ export function App() {
         />
 
         {/* Active Step */}
-        <main id="main-content" tabIndex={-1} className="outline-none">
+        <main ref={mainRef} id="main-content" tabIndex={-1} className="outline-none">
           {step === "source" && (
             <SourceStep
               zips={zips}

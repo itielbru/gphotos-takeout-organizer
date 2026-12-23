@@ -39,7 +39,9 @@ export function SourceStep({
 }: SourceStepProps) {
   const { t } = useTranslation();
   const outputId = useId();
-  const [validationError, setValidationError] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState<"validationNoZips" | "validationNoOutput" | null>(
+    null,
+  );
   const [htmlDragOver, setHtmlDragOver] = useState(false);
 
   const totalBytes = zips.reduce((acc, z) => acc + (z.sizeBytes ?? 0), 0);
@@ -48,11 +50,11 @@ export function SourceStep({
 
   const handleContinue = () => {
     if (zips.length === 0) {
-      setValidationError(t("source.validationNoZips"));
+      setValidationError("validationNoZips");
       return;
     }
     if (outputDir.trim().length === 0) {
-      setValidationError(t("source.validationNoOutput"));
+      setValidationError("validationNoOutput");
       return;
     }
     setValidationError(null);
@@ -207,14 +209,18 @@ export function SourceStep({
             <input
               id={outputId}
               type="text"
-              dir="ltr"
+              // Paths read left to right; the empty field follows the UI language
+              dir={outputDir ? "ltr" : undefined}
               value={outputDir}
               onChange={(e) => {
                 setValidationError(null);
                 onOutputDirChange(e.target.value);
               }}
               placeholder={t("source.outputPlaceholder")}
-              className="bidi-path font-mono-geist min-h-9 flex-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:border-[var(--border-strong)]"
+              className={cn(
+                outputDir && "bidi-path font-mono-geist",
+                "min-h-9 flex-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:border-[var(--border-strong)]",
+              )}
             />
             <Button variant="secondary" onClick={onChooseOutputDir} className="shrink-0">
               <FolderOpen className="h-4 w-4" aria-hidden="true" />
@@ -228,7 +234,7 @@ export function SourceStep({
             role="alert"
             className="rounded-[var(--radius-control)] border border-[var(--destructive)]/30 bg-[var(--destructive-soft)] px-3 py-2 text-xs text-[var(--destructive)]"
           >
-            {validationError}
+            {t(`source.${validationError}`)}
           </p>
         )}
       </CardContent>

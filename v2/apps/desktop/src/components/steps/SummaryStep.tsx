@@ -22,7 +22,7 @@ export interface SummaryStepProps {
   report: ProcessingReport;
   outputDir: string;
   locale: string;
-  exportNotice: { kind: "ok" | "error"; text: string } | null;
+  exportNotice: { kind: "ok" } | { kind: "error"; message: string } | null;
   onOpenFolder: () => void;
   onExport: (format: "csv" | "json") => void;
   onNewRun: () => void;
@@ -129,13 +129,17 @@ export function SummaryStep({
     ? t("summary.titleCancelled")
     : report.dryRun
       ? t("summary.titleDryRun")
-      : t("summary.title");
+      : report.errors > 0
+        ? t("summary.titleWithErrors")
+        : t("summary.title");
 
   const description = report.cancelled
     ? t("summary.descriptionCancelled")
     : report.dryRun
       ? t("summary.descriptionDryRun")
-      : t("summary.description");
+      : report.errors > 0
+        ? t("summary.descriptionWithErrors")
+        : t("summary.description");
 
   return (
     <Card>
@@ -179,7 +183,9 @@ export function SummaryStep({
                 : "border-[var(--destructive)]/30 bg-[var(--destructive-soft)] text-[var(--destructive)]",
             )}
           >
-            {exportNotice.text}
+            {exportNotice.kind === "ok"
+              ? t("summary.exportSuccess")
+              : t("summary.exportError", { message: exportNotice.message })}
           </p>
         )}
 

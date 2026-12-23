@@ -38,6 +38,8 @@ export function CardFooter({ className, ...props }: React.HTMLAttributes<HTMLDiv
   return (
     <div
       className={cn(
+        // Stays in view so the step's main action is reachable without scrolling
+        "sticky bottom-0 z-20 rounded-b-[var(--radius-card)] bg-[var(--card)]",
         "flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] px-5 py-4 sm:px-6",
         className,
       )}
