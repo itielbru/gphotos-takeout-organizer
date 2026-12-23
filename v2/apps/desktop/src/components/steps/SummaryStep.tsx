@@ -275,7 +275,7 @@ export function SummaryStep({
             tabIndex={0}
             role="region"
             aria-labelledby={tableCaptionId}
-            className="results-table-region max-h-[max(140px,calc(100vh-460px))] overflow-auto rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)]"
+            className="results-table-region max-h-[max(140px,calc(100vh-476px))] overflow-auto rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)]"
           >
             {filtered.length === 0 ? (
               <p className="px-4 py-8 text-center text-xs text-[var(--muted-foreground)]">
