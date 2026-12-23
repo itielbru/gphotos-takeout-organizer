@@ -7,9 +7,9 @@ use std::sync::Mutex;
 use chrono::{DateTime, NaiveDate, Utc};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
-use zip::ZipArchive;
 
 use crate::models::TakeoutEntry;
+use crate::zip_index::IndexedZip;
 
 #[derive(Debug, Error)]
 pub enum ArchiveError {
@@ -43,7 +43,7 @@ pub struct ExtractResult {
 /// Opens one or more Takeout ZIP files, indexes all entries globally, and supports
 /// thread-safe on-demand streaming extraction with simultaneous SHA-256 hashing.
 pub struct TakeoutArchiveReader {
-    archives: Vec<Mutex<ZipArchive<File>>>,
+    archives: Vec<Mutex<IndexedZip>>,
 }
 
 impl TakeoutArchiveReader {
@@ -94,7 +94,7 @@ impl TakeoutArchiveReader {
                 path: zip_path.clone(),
                 source,
             })?;
-            let mut archive = ZipArchive::new(file).map_err(|source| ArchiveError::Corrupt {
+            let mut archive = IndexedZip::open(file).map_err(|source| ArchiveError::Corrupt {
                 path: zip_path.clone(),
                 source,
             })?;
@@ -231,4 +231,88 @@ pub fn hex_upper(bytes: &[u8]) -> String {
         s.push(HEX[(b & 0x0f) as usize] as char);
     }
     s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Cursor;
+    use zip::write::SimpleFileOptions;
+    use zip::ZipWriter;
+
+    /// Builds a ZIP holding several entries under one name. The writer refuses
+    /// duplicates, so entries get same-length placeholder names that are then patched.
+    fn zip_with_duplicates(name: &str, contents: &[&str], zip64: bool) -> Vec<u8> {
+        let options = SimpleFileOptions::default().large_file(zip64);
+        let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+        let placeholder = |i: usize| format!("{}{i}", &name[..name.len() - 1]);
+        for (i, content) in contents.iter().enumerate() {
+            writer.start_file(placeholder(i), options).unwrap();
+            writer.write_all(content.as_bytes()).unwrap();
+        }
+        writer.start_file("other.txt", options).unwrap();
+        writer.write_all(b"other").unwrap();
+        let mut bytes = writer.finish().unwrap().into_inner();
+        for i in 0..contents.len() {
+            let from = placeholder(i).into_bytes();
+            for at in 0..bytes.len() - from.len() {
+                if bytes[at..].starts_with(&from) {
+                    bytes[at..at + name.len()].copy_from_slice(name.as_bytes());
+                }
+            }
+        }
+        bytes
+    }
+
+    fn assert_all_readable(bytes: &[u8], expected: &[(&str, usize, &str)]) {
+        let dir = std::env::temp_dir().join(format!(
+            "gphotos-dup-{}-{}",
+            std::process::id(),
+            hex_upper(&Sha256::digest(bytes))
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        let zip_path = dir.join("takeout.zip");
+        fs::write(&zip_path, bytes).unwrap();
+
+        let (reader, entries) = TakeoutArchiveReader::open_and_index(&[&zip_path]).unwrap();
+        let mut actual = Vec::new();
+        for (i, entry) in entries.iter().enumerate() {
+            let out = dir.join(i.to_string());
+            reader.extract_to(entry, &out).unwrap();
+            let content = String::from_utf8(reader.read_all_bytes(entry).unwrap()).unwrap();
+            assert_eq!(fs::read_to_string(&out).unwrap(), content);
+            actual.push((entry.path.clone(), entry.occurrence, content));
+        }
+        drop(reader);
+        let _ = fs::remove_dir_all(&dir);
+
+        let expected: Vec<_> = expected
+            .iter()
+            .map(|(p, o, c)| ((*p).to_string(), *o, (*c).to_string()))
+            .collect();
+        assert_eq!(actual, expected);
+    }
+
+    const EXPECTED: &[(&str, usize, &str)] = &[
+        ("a/IMG.jpg", 0, "first"),
+        ("a/IMG.jpg", 1, "second, longer"),
+        ("a/IMG.jpg", 2, "third"),
+        ("other.txt", 0, "other"),
+    ];
+
+    #[test]
+    fn indexes_every_entry_that_shares_a_name() {
+        let bytes = zip_with_duplicates("a/IMG.jpg", &["first", "second, longer", "third"], false);
+        assert_all_readable(&bytes, EXPECTED);
+    }
+
+    #[test]
+    fn indexes_duplicates_in_zip64_and_prefixed_archives() {
+        let contents = ["first", "second, longer", "third"];
+        assert_all_readable(&zip_with_duplicates("a/IMG.jpg", &contents, true), EXPECTED);
+
+        let mut prefixed = vec![0_u8; 100];
+        prefixed.extend(zip_with_duplicates("a/IMG.jpg", &contents, false));
+        assert_all_readable(&prefixed, EXPECTED);
+    }
 }

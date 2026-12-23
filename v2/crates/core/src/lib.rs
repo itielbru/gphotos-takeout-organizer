@@ -9,6 +9,7 @@ pub mod models;
 pub mod paths;
 pub mod pipeline;
 pub mod report;
+mod zip_index;
 
 pub use exiftool::{locate_exiftool, ExifMetadata, ExifToolError, ExifToolPool};
 
