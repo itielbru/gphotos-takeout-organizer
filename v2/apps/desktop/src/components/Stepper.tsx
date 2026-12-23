@@ -36,7 +36,7 @@ export function Stepper({ currentStep, maxReachedIndex, isRunning, onSelectStep 
                   if (canNavigate && !isActive) onSelectStep(step);
                 }}
                 className={cn(
-                  "flex w-full min-h-9 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-control)] px-1 py-1 text-center text-xs sm:flex-row sm:gap-2 sm:rounded-[var(--radius-pill)] sm:px-3 sm:text-start sm:text-sm font-medium transition-colors",
+                  "flex w-full min-h-9 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-control)] px-1 py-1 text-center text-xs sm:flex-row sm:gap-1.5 sm:rounded-[var(--radius-pill)] sm:px-3.5 sm:text-start sm:text-sm font-medium transition-colors",
                   isActive
                     ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
                     : isCompleted
@@ -46,19 +46,9 @@ export function Stepper({ currentStep, maxReachedIndex, isRunning, onSelectStep 
                         : "text-[var(--muted-foreground)] cursor-default",
                 )}
               >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums",
-                    isActive
-                      ? "border-current"
-                      : isCompleted
-                        ? "border-[var(--success)] text-[var(--success)]"
-                        : "border-[var(--border-strong)]",
-                  )}
-                >
-                  {isCompleted ? <Check className="h-3 w-3" /> : idx + 1}
-                </span>
+                {isCompleted && (
+                  <Check className="h-4 w-4 shrink-0 text-[var(--success)]" aria-hidden="true" />
+                )}
                 <span className="max-w-full truncate">{t(`steps.${step}`)}</span>
               </button>
             </li>
