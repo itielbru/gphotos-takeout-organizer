@@ -131,11 +131,12 @@ export function App() {
 
   // A new step starts at the top, with focus on its content (not on the first load)
   const mainRef = useRef<HTMLElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const shownStep = useRef(step);
   useEffect(() => {
     if (shownStep.current === step) return;
     shownStep.current = step;
-    document.documentElement.scrollTop = 0;
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
     mainRef.current?.focus({ preventScroll: true });
   }, [step]);
 
@@ -297,7 +298,7 @@ export function App() {
   return (
     <div
       dir={dir}
-      className="flex min-h-screen flex-col bg-[var(--background)] text-[var(--foreground)]">
+      className="flex h-dvh flex-col overflow-hidden bg-[var(--background)] text-[var(--foreground)]">
       <a
         href="#main-content"
         className="visually-hidden fixed top-3 start-3 z-50 rounded-[var(--radius-control)] bg-[var(--primary)] px-3 py-2 text-xs font-medium text-[var(--primary-foreground)]"
@@ -309,7 +310,7 @@ export function App() {
       {/* Doubles as the window title bar in the desktop app */}
       <header
         data-tauri-drag-region
-        className="sticky top-0 z-30 h-12 shrink-0 select-none bg-[var(--card)]"
+        className="relative z-30 h-12 shrink-0 select-none bg-[var(--card)]"
       >
         {/* Centred on the window; below 600px it sits between the buttons */}
         <div
@@ -369,7 +370,7 @@ export function App() {
         {platform === "windows" && <WindowControls />}
       </header>
 
-      <div className="border-b border-[var(--border)] bg-[var(--card)] px-4 pb-3 pt-2">
+      <div className="shrink-0 border-b border-[var(--border)] bg-[var(--card)] px-4 pb-3 pt-2">
         <Stepper
           currentStep={step}
           maxReachedIndex={maxReachedIndex}
@@ -378,92 +379,95 @@ export function App() {
         />
       </div>
 
-      <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 sm:px-6">
-        {/* Active Step */}
-        <main ref={mainRef} id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
-          {step === "source" && (
-            <SourceStep
-              zips={zips}
-              outputDir={outputDir}
-              isDragActive={isDragActive}
-              ignoredCount={ignoredCount}
-              locale={locale}
-              onChooseZips={() => void handleChooseZips()}
-              onChooseFolder={() => void handleChooseFolder()}
-              onRemoveZip={(path) => setZips((prev) => prev.filter((z) => z.path !== path))}
-              onClearZips={() => {
-                setZips([]);
-                setIgnoredCount(0);
-              }}
-              onOutputDirChange={setOutputDir}
-              onChooseOutputDir={() => void handleChooseOutputDir()}
-              onBrowserDropFiles={(paths) => void mergeExpandedPaths(paths)}
-              onContinue={() => {
-                setStep("options");
-                setMaxReachedIndex((prev) => Math.max(prev, 1));
-              }}
-            />
-          )}
+      {/* Only this area scrolls; the title bar and the step bar stay put */}
+      <div ref={scrollRef} className="step-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+        <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col px-4 sm:px-6">
+          {/* Active Step */}
+          <main ref={mainRef} id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+            {step === "source" && (
+              <SourceStep
+                zips={zips}
+                outputDir={outputDir}
+                isDragActive={isDragActive}
+                ignoredCount={ignoredCount}
+                locale={locale}
+                onChooseZips={() => void handleChooseZips()}
+                onChooseFolder={() => void handleChooseFolder()}
+                onRemoveZip={(path) => setZips((prev) => prev.filter((z) => z.path !== path))}
+                onClearZips={() => {
+                  setZips([]);
+                  setIgnoredCount(0);
+                }}
+                onOutputDirChange={setOutputDir}
+                onChooseOutputDir={() => void handleChooseOutputDir()}
+                onBrowserDropFiles={(paths) => void mergeExpandedPaths(paths)}
+                onContinue={() => {
+                  setStep("options");
+                  setMaxReachedIndex((prev) => Math.max(prev, 1));
+                }}
+              />
+            )}
 
-          {step === "options" && (
-            <OptionsStep
-              outputStructure={outputStructure}
-              duplicateHandling={duplicateHandling}
-              albumStrategy={albumStrategy}
-              dryRun={dryRun}
-              writeMetadata={writeMetadata}
-              useExifFallback={useExifFallback}
-              cpuParallelism={cpuParallelism}
-              exiftoolParallelism={exiftoolParallelism}
-              fallbackTimeZone={fallbackTimeZone}
-              metadataEngineReady={appInfo?.metadataEngineReady ?? true}
-              onOutputStructureChange={setOutputStructure}
-              onDuplicateHandlingChange={setDuplicateHandling}
-              onAlbumStrategyChange={setAlbumStrategy}
-              onDryRunChange={setDryRun}
-              onWriteMetadataChange={setWriteMetadata}
-              onUseExifFallbackChange={setUseExifFallback}
-              onCpuParallelismChange={setCpuParallelism}
-              onExiftoolParallelismChange={setExiftoolParallelism}
-              onFallbackTimeZoneChange={setFallbackTimeZone}
-              onBack={() => setStep("source")}
-              onStart={() => void handleStart()}
-            />
-          )}
+            {step === "options" && (
+              <OptionsStep
+                outputStructure={outputStructure}
+                duplicateHandling={duplicateHandling}
+                albumStrategy={albumStrategy}
+                dryRun={dryRun}
+                writeMetadata={writeMetadata}
+                useExifFallback={useExifFallback}
+                cpuParallelism={cpuParallelism}
+                exiftoolParallelism={exiftoolParallelism}
+                fallbackTimeZone={fallbackTimeZone}
+                metadataEngineReady={appInfo?.metadataEngineReady ?? true}
+                onOutputStructureChange={setOutputStructure}
+                onDuplicateHandlingChange={setDuplicateHandling}
+                onAlbumStrategyChange={setAlbumStrategy}
+                onDryRunChange={setDryRun}
+                onWriteMetadataChange={setWriteMetadata}
+                onUseExifFallbackChange={setUseExifFallback}
+                onCpuParallelismChange={setCpuParallelism}
+                onExiftoolParallelismChange={setExiftoolParallelism}
+                onFallbackTimeZoneChange={setFallbackTimeZone}
+                onBack={() => setStep("source")}
+                onStart={() => void handleStart()}
+              />
+            )}
 
-          {step === "run" && (
-            <RunStep
-              progress={progress}
-              dryRun={dryRun}
-              cancelling={cancelling}
-              errorMessage={runError}
-              locale={locale}
-              onCancel={() => void handleCancel()}
-              onBackToOptions={() => {
-                setRunError(null);
-                setStep("options");
-              }}
-            />
-          )}
+            {step === "run" && (
+              <RunStep
+                progress={progress}
+                dryRun={dryRun}
+                cancelling={cancelling}
+                errorMessage={runError}
+                locale={locale}
+                onCancel={() => void handleCancel()}
+                onBackToOptions={() => {
+                  setRunError(null);
+                  setStep("options");
+                }}
+              />
+            )}
 
-          {step === "summary" && report && (
-            <SummaryStep
-              report={report}
-              outputDir={outputDir}
-              locale={locale}
-              exportNotice={exportNotice}
-              onOpenFolder={() => void openOutputDirectory(outputDir)}
-              onExport={(format) => void handleExport(format)}
-              onNewRun={() => {
-                setReport(null);
-                setProgress(null);
-                setExportNotice(null);
-                setStep("source");
-                setMaxReachedIndex(0);
-              }}
-            />
-          )}
-        </main>
+            {step === "summary" && report && (
+              <SummaryStep
+                report={report}
+                outputDir={outputDir}
+                locale={locale}
+                exportNotice={exportNotice}
+                onOpenFolder={() => void openOutputDirectory(outputDir)}
+                onExport={(format) => void handleExport(format)}
+                onNewRun={() => {
+                  setReport(null);
+                  setProgress(null);
+                  setExportNotice(null);
+                  setStep("source");
+                  setMaxReachedIndex(0);
+                }}
+              />
+            )}
+          </main>
+        </div>
       </div>
     </div>
   );

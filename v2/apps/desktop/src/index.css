@@ -183,10 +183,15 @@
 }
 
 html {
-  overflow-x: clip;
+  /* The window itself never scrolls or bounces; the step area does */
+  overflow: hidden;
+  overscroll-behavior: none;
   accent-color: var(--primary);
+}
+
+.step-scroll {
+  overscroll-behavior: contain;
   /* Keep focused fields clear of the sticky step footer */
-  scroll-padding-block-start: 3.5rem;
   scroll-padding-block-end: 5rem;
 }
 
