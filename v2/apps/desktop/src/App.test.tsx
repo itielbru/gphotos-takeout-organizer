@@ -54,11 +54,11 @@ describe("V2 Desktop App", () => {
 
   it("lets the user change away from a saved language", async () => {
     localStorage.setItem("gphotos-v2-prefs", JSON.stringify({ locale: "he" }));
-    const { container } = render(<App />);
+    render(<App />);
     await waitFor(() => expect(document.documentElement.lang).toBe("he"));
 
-    fireEvent.click(container.querySelector("header button[aria-expanded]")!);
-    fireEvent.change(container.querySelector("select")!, { target: { value: "en" } });
+    fireEvent.click(screen.getByRole("button", { name: "הגדרות" }));
+    fireEvent.change(screen.getByRole("combobox", { name: /שפה/ }), { target: { value: "en" } });
 
     await waitFor(() => expect(document.documentElement.lang).toBe("en"));
     expect(i18n.language).toBe("en");
