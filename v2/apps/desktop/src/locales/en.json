@@ -1,4 +1,10 @@
 {
+  "window": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close"
+  },
   "app": {
     "title": "Google Photos Takeout Organizer",
     "skipToContent": "Skip to main content",

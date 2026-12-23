@@ -1,4 +1,10 @@
 {
+  "window": {
+    "minimize": "מזעור",
+    "maximize": "הגדלה",
+    "restore": "שחזור",
+    "close": "סגירה"
+  },
   "app": {
     "title": "מארגן Google Photos Takeout",
     "skipToContent": "דלג לתוכן הראשי",

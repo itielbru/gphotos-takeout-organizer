@@ -186,6 +186,7 @@ html {
   overflow-x: clip;
   accent-color: var(--primary);
   /* Keep focused fields clear of the sticky step footer */
+  scroll-padding-block-start: 3.5rem;
   scroll-padding-block-end: 5rem;
 }
 

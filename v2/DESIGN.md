@@ -77,6 +77,7 @@ All UI surfaces, borders, text, and controls MUST consume semantic CSS custom pr
 
 - **No step panel:** each step sits directly on the window and fills its height; the action bar is at the bottom edge with a full-width divider.
 - **One grid:** every setting is a row of `src/components/ui/layout.ts` (a `10rem` label column and a content column, `24px` apart), with spacing on a 4px scale.
+- **Title bar:** the desktop window has no native title bar. The app header is a sticky drag region; Windows gets its own minimize / maximize / close in the physical top-right corner, macOS keeps the native traffic lights (overlay). Window settings live in `tauri.windows.conf.json` / `tauri.macos.conf.json`, which replace the whole `windows` array, so keep sizes in step with `tauri.conf.json`.
 - **Top bar:** app name, steps and a gear button that holds language and theme; the steps take their own row when they do not fit.
 - **Framed content:** the step bar sits in one frame; text in chips, segments and number tiles is centred in its frame.
 - **Single choices:** a labelled row with a segmented control of native radios; only the selected option is explained underneath.

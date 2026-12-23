@@ -2,7 +2,9 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { Images } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { directionFor, type SupportedLocale } from "./i18n";
+import { cn } from "./lib/utils";
 import { SettingsMenu } from "./components/SettingsMenu";
+import { WindowControls } from "./components/WindowControls";
 import { Stepper } from "./components/Stepper";
 import { Badge } from "./components/ui/badge";
 import { OptionsStep } from "./components/steps/OptionsStep";
@@ -19,6 +21,7 @@ import {
   pickOutputDirectory,
   pickZipFiles,
   runProcessing,
+  desktopPlatform,
   runningInDesktop,
   subscribeNativeDragDrop,
 } from "./lib/bridge";
@@ -90,6 +93,7 @@ export function App() {
   const locale: SupportedLocale = i18n.language.startsWith("he") ? "he" : "en";
   const dir = directionFor(locale);
   const inDesktop = useMemo(() => runningInDesktop(), []);
+  const platform = useMemo(() => desktopPlatform(), []);
 
   // Load initial app info from Tauri / preview
   useEffect(() => {
@@ -296,56 +300,66 @@ export function App() {
       </a>
 
       {/* One slim bar: name, steps, preferences. The steps drop to their own row when narrow. */}
-      <header className="border-b border-[var(--border)] bg-[var(--card)]">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-2 pb-3 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-[var(--primary)] text-[var(--primary-foreground)]">
-              <Images className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <h1 className="text-sm font-semibold tracking-[-0.02em] leading-tight">
-              {t("app.title")}
-            </h1>
-            {!inDesktop && <Badge variant="secondary">{t("app.previewBadge")}</Badge>}
-          </div>
-
-          <div className="order-last w-full">
-            <Stepper
-              currentStep={step}
-              maxReachedIndex={maxReachedIndex}
-              isRunning={isRunning}
-              onSelectStep={(next) => setStep(next)}
-            />
-          </div>
-
-          <SettingsMenu label={t("controls.settings")}>
-            <label htmlFor={langSelectId} className="block text-xs font-medium">
-              {t("controls.language")}
-              <select
-                id={langSelectId}
-                value={locale}
-                onChange={(e) => void i18n.changeLanguage(e.target.value as SupportedLocale)}
-                className="mt-1 min-h-9 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-sm text-[var(--foreground)]"
-              >
-                <option value="en">English</option>
-                <option value="he">עברית</option>
-              </select>
-            </label>
-            <label htmlFor={themeSelectId} className="block text-xs font-medium">
-              {t("controls.theme")}
-              <select
-                id={themeSelectId}
-                value={theme}
-                onChange={(e) => setTheme(e.target.value as ThemeMode)}
-                className="mt-1 min-h-9 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-sm text-[var(--foreground)]"
-              >
-                <option value="system">{t("controls.themeSystem")}</option>
-                <option value="light">{t("controls.themeLight")}</option>
-                <option value="dark">{t("controls.themeDark")}</option>
-              </select>
-            </label>
-          </SettingsMenu>
+      {/* Doubles as the window title bar in the desktop app */}
+      <header
+        data-tauri-drag-region
+        className={cn(
+          "sticky top-0 z-30 flex h-12 shrink-0 select-none items-center justify-between gap-3 bg-[var(--card)] px-4",
+          platform === "windows" && "pr-[150px]",
+          platform === "macos" && "pl-[84px]",
+        )}
+      >
+        <div data-tauri-drag-region className="flex h-full min-w-0 items-center gap-2">
+          <span className="pointer-events-none flex h-7 w-7 shrink-0 max-[479px]:hidden items-center justify-center rounded-[var(--radius-control)] bg-[var(--primary)] text-[var(--primary-foreground)]">
+            <Images className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <h1
+            data-tauri-drag-region
+            className="truncate text-sm font-semibold tracking-[-0.02em] leading-tight"
+          >
+            {t("app.title")}
+          </h1>
+          {!inDesktop && <Badge variant="secondary">{t("app.previewBadge")}</Badge>}
         </div>
+
+        <SettingsMenu label={t("controls.settings")}>
+          <label htmlFor={langSelectId} className="block text-xs font-medium">
+            {t("controls.language")}
+            <select
+              id={langSelectId}
+              value={locale}
+              onChange={(e) => void i18n.changeLanguage(e.target.value as SupportedLocale)}
+              className="mt-1 min-h-9 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-sm text-[var(--foreground)]"
+            >
+              <option value="en">English</option>
+              <option value="he">עברית</option>
+            </select>
+          </label>
+          <label htmlFor={themeSelectId} className="block text-xs font-medium">
+            {t("controls.theme")}
+            <select
+              id={themeSelectId}
+              value={theme}
+              onChange={(e) => setTheme(e.target.value as ThemeMode)}
+              className="mt-1 min-h-9 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-sm text-[var(--foreground)]"
+            >
+              <option value="system">{t("controls.themeSystem")}</option>
+              <option value="light">{t("controls.themeLight")}</option>
+              <option value="dark">{t("controls.themeDark")}</option>
+            </select>
+          </label>
+        </SettingsMenu>
+        {platform === "windows" && <WindowControls />}
       </header>
+
+      <div className="border-b border-[var(--border)] bg-[var(--card)] px-4 pb-3 pt-1">
+        <Stepper
+          currentStep={step}
+          maxReachedIndex={maxReachedIndex}
+          isRunning={isRunning}
+          onSelectStep={(next) => setStep(next)}
+        />
+      </div>
 
       <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 sm:px-6">
         {/* Active Step */}
