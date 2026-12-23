@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+- Photos no longer get the date and location of another photo's JSON sidecar. A sidecar in the photo's own folder wins, numbered copies such as `A(1).jpg` use their own numbered sidecar, and another folder's sidecar is used only when it is clear which photo it describes. When it is not clear, the file counts as unmatched and is dated by the existing fallbacks. Output from an earlier run keeps its old dates, so process the export again into an empty output folder.
+
 ## [1.4.0] - 2026-12-15
 
 Final feature release of the 1.x C#/WinUI 3 line before maintenance-only mode while v2 (#71) is developed.

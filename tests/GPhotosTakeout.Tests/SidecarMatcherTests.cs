@@ -118,4 +118,118 @@ public class SidecarMatcherTests
 
         Assert.All(_matcher.Match(entries), r => Assert.False(r.Media.IsSidecar));
     }
+
+    private static TakeoutEntry Sized(string path, long length, string archive = "takeout-001.zip") =>
+        new() { Path = path, ArchiveId = archive, Length = length };
+
+    private string? SidecarOf(TakeoutEntry[] entries, string media) =>
+        Assert.Single(_matcher.Match(entries), r => r.Media.Path == media).Sidecar?.Path;
+
+    [Fact]
+    public void Match_SameNameInTwoFolders_KeepsEachOwnSidecar()
+    {
+        var entries = new[]
+        {
+            Sized("2019/IMG_1.jpg", 10),
+            Sized("2019/IMG_1.jpg.supplemental-metadata.json", 1),
+            Sized("2023/IMG_1.jpg", 20),
+            Sized("2023/IMG_1.jpg.supplemental-metadata.json", 1),
+        };
+
+        Assert.Equal("2019/IMG_1.jpg.supplemental-metadata.json", SidecarOf(entries, "2019/IMG_1.jpg"));
+        Assert.Equal("2023/IMG_1.jpg.supplemental-metadata.json", SidecarOf(entries, "2023/IMG_1.jpg"));
+    }
+
+    [Theory]
+    [InlineData("a/A.jpg.supplemental-metadata(1).json")]
+    [InlineData("a/A.jpg.supplem(1).json")]
+    [InlineData("a/A.jpg(1).json")]
+    public void Match_NumberedDuplicate_UsesNumberedSidecar(string numbered)
+    {
+        var entries = new[]
+        {
+            Sized("a/A.jpg", 10),
+            Sized("a/A.jpg.supplemental-metadata.json", 1),
+            Sized("a/A(1).jpg", 20),
+            Sized("a/A(1).MP4", 30),
+            Sized(numbered, 1),
+        };
+
+        Assert.Equal(numbered, SidecarOf(entries, "a/A(1).jpg"));
+        Assert.Equal(numbered, SidecarOf(entries, "a/A(1).MP4"));
+        Assert.Equal("a/A.jpg.supplemental-metadata.json", SidecarOf(entries, "a/A.jpg"));
+
+        var photo = Assert.Single(_matcher.Match(entries), r => r.Media.Path == "a/A(1).jpg");
+        var video = Assert.Single(_matcher.Match(entries), r => r.Media.Path == "a/A(1).MP4");
+        Assert.NotEqual(MatchKind.SiblingInherited, photo.Kind);
+        Assert.Equal(MatchKind.SiblingInherited, video.Kind);
+    }
+
+    [Fact]
+    public void Match_NumberedDuplicateWithoutSidecar_DoesNotBorrow()
+    {
+        var entries = new[]
+        {
+            Sized("a/A.jpg", 10),
+            Sized("a/A.jpg.supplemental-metadata.json", 1),
+            Sized("a/A(1).jpg", 20),
+        };
+
+        Assert.Null(SidecarOf(entries, "a/A(1).jpg"));
+    }
+
+    [Fact]
+    public void Match_SameStemDifferentExtension_PrefersOwnSidecar()
+    {
+        var entries = new[]
+        {
+            Sized("a/B.jpg", 10),
+            Sized("a/B.jpg.supplemental-metadata.json", 1),
+            Sized("a/B.png", 20),
+            Sized("a/B.png.supplemental-metadata.json", 1),
+        };
+
+        Assert.Equal("a/B.png.supplemental-metadata.json", SidecarOf(entries, "a/B.png"));
+    }
+
+    [Fact]
+    public void Match_AlbumCopy_BorrowsFromFolderHoldingTheSamePhoto()
+    {
+        var entries = new[]
+        {
+            Sized("2019/IMG_1.jpg", 10),
+            Sized("2019/IMG_1.jpg.json", 1),
+            Sized("2023/IMG_1.jpg", 20),
+            Sized("2023/IMG_1.jpg.json", 1),
+            Sized("Trip/IMG_1.jpg", 20),
+        };
+
+        Assert.Equal("2023/IMG_1.jpg.json", SidecarOf(entries, "Trip/IMG_1.jpg"));
+    }
+
+    [Fact]
+    public void Match_DifferentPhotoInAnotherFolder_IsNotBorrowed()
+    {
+        var entries = new[]
+        {
+            Sized("2019/IMG_1.jpg", 10),
+            Sized("2019/IMG_1.jpg.json", 1),
+            Sized("Trip/IMG_1.jpg", 20),
+        };
+
+        Assert.Null(SidecarOf(entries, "Trip/IMG_1.jpg"));
+    }
+
+    [Fact]
+    public void Match_AmbiguousCrossFolderSidecars_StayUnmatched()
+    {
+        var entries = new[]
+        {
+            Sized("2019/IMG_1.jpg.json", 1),
+            Sized("2023/IMG_1.jpg.json", 1),
+            Sized("Trip/IMG_1.jpg", 20),
+        };
+
+        Assert.Null(SidecarOf(entries, "Trip/IMG_1.jpg"));
+    }
 }
