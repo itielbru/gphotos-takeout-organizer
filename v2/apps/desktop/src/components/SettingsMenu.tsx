@@ -15,7 +15,8 @@ export function SettingsMenu({ label, children }: { label: string; children: Rea
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      // Escape inside an open dropdown closes only the dropdown
+      if (e.key !== "Escape" || (e.target as Element).closest?.("option")) return;
       setOpen(false);
       buttonRef.current?.focus();
     };
