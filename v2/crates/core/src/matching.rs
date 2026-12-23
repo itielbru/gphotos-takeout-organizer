@@ -86,7 +86,7 @@ pub fn normalize_to_key(media_file_name: &str) -> String {
     loop {
         let before = name.clone();
         name = remove_edited_marker(&name);
-        name = remove_duplicate_counter(&name);
+        name = split_duplicate_counter(&name).0.to_string();
         if name == before {
             break;
         }
@@ -118,18 +118,17 @@ fn remove_edited_marker(name: &str) -> String {
     name.to_string()
 }
 
-fn remove_duplicate_counter(name: &str) -> String {
-    if !name.ends_with(')') {
-        return name.to_string();
-    }
-    let Some(open) = name.rfind('(') else {
-        return name.to_string();
+fn split_duplicate_counter(name: &str) -> (&str, Option<u32>) {
+    let Some((head, digits)) = name
+        .strip_suffix(')')
+        .and_then(|rest| rest.rsplit_once('('))
+    else {
+        return (name, None);
     };
-    let digits = &name[open + 1..name.len() - 1];
     if (1..=3).contains(&digits.len()) && digits.bytes().all(|b| b.is_ascii_digit()) {
-        name[..open].to_string()
+        (head, digits.parse().ok())
     } else {
-        name.to_string()
+        (name, None)
     }
 }
 
@@ -142,20 +141,168 @@ fn extension_lowercase(file_name: &str) -> Option<String> {
     }
 }
 
-/// Global cross-archive, cross-folder sidecar matcher.
+/// What a media filename refers to, once `-edited` and `(N)` are taken apart.
+struct MediaName {
+    /// Lowercase name with extension: `img_1.jpg`.
+    full: String,
+    /// Lowercase name without extension: `img_1`.
+    stem: String,
+    /// Google's `(N)` duplicate counter, 0 when absent.
+    counter: u32,
+    edited: bool,
+}
+
+impl MediaName {
+    fn parse(file_name: &str) -> Self {
+        let mut name = strip_known_media_extension(file_name).to_string();
+        let extension = file_name[name.len()..].to_lowercase();
+        let mut counter = 0;
+        let mut edited = false;
+        loop {
+            let unmarked = remove_edited_marker(&name);
+            if unmarked != name {
+                edited = true;
+                name = unmarked;
+                continue;
+            }
+            let (uncounted, n) = split_duplicate_counter(&name);
+            if n.is_none() {
+                break;
+            }
+            counter = n.unwrap_or(0);
+            name = uncounted.to_string();
+        }
+        let stem = name.trim().to_lowercase();
+        Self {
+            full: format!("{stem}{extension}"),
+            stem,
+            counter,
+            edited,
+        }
+    }
+
+    /// Takeout puts the counter at the end of the sidecar name, so the sidecar of
+    /// `A(1).jpg` is `A.jpg.supplemental-metadata(1).json` (or `A.jpg(1).json`).
+    fn parse_sidecar(sidecar_file_name: &str) -> Self {
+        let without_json = &sidecar_file_name[..sidecar_file_name.len() - 5];
+        let (uncounted, counter) = split_duplicate_counter(without_json);
+        let mut name = Self::parse(strip_supplemental_token(uncounted));
+        if let Some(n) = counter {
+            name.counter = n;
+        }
+        name
+    }
+}
+
+type NameKey = (String, u32);
+
+/// Lookup tables over one set of entries.
+struct SidecarIndex<'a> {
+    by_full_name: HashMap<NameKey, Vec<&'a TakeoutEntry>>,
+    by_stem: HashMap<NameKey, Vec<&'a TakeoutEntry>>,
+    /// Sizes of the media with a given folder, full name and counter.
+    media_lengths: HashMap<(String, String, u32), Vec<u64>>,
+}
+
+impl<'a> SidecarIndex<'a> {
+    fn new(entries: &'a [TakeoutEntry]) -> Self {
+        let mut index = Self {
+            by_full_name: HashMap::new(),
+            by_stem: HashMap::new(),
+            media_lengths: HashMap::new(),
+        };
+        for entry in entries {
+            if entry.is_sidecar() {
+                let name = MediaName::parse_sidecar(entry.file_name());
+                let full = (name.full, name.counter);
+                index.by_full_name.entry(full).or_default().push(entry);
+                let stem = (name.stem, name.counter);
+                index.by_stem.entry(stem).or_default().push(entry);
+            } else {
+                let name = MediaName::parse(entry.file_name());
+                index
+                    .media_lengths
+                    .entry((entry.folder(), name.full, name.counter))
+                    .or_default()
+                    .push(entry.length);
+            }
+        }
+        index
+    }
+
+    /// A sidecar in the media's own folder always wins. Another folder's sidecar
+    /// is borrowed only when it is clear which photo it describes: a wrong date
+    /// is worse than none.
+    fn find(&self, media: &TakeoutEntry) -> Option<&'a TakeoutEntry> {
+        let name = MediaName::parse(media.file_name());
+        let folder = media.folder();
+
+        // An edited copy may carry its own counter, e.g. `IMG-edited(1).jpg`.
+        let mut counters = vec![name.counter];
+        if name.edited && name.counter != 0 {
+            counters.push(0);
+        }
+
+        for counter in counters {
+            let full = self.by_full_name.get(&(name.full.clone(), counter));
+            let stem = self.by_stem.get(&(name.stem.clone(), counter));
+
+            for candidates in [full, stem].into_iter().flatten() {
+                let local = |same_archive: bool| {
+                    candidates.iter().copied().find(|c| {
+                        (!same_archive || c.archive_index == media.archive_index)
+                            && c.folder() == folder
+                    })
+                };
+                if let Some(found) = local(true).or_else(|| local(false)) {
+                    return Some(found);
+                }
+            }
+
+            for candidates in [full, stem].into_iter().flatten() {
+                if let Some(found) = self.borrow(media, &name.full, counter, candidates) {
+                    return Some(found);
+                }
+            }
+        }
+        None
+    }
+
+    fn borrow(
+        &self,
+        media: &TakeoutEntry,
+        full_name: &str,
+        counter: u32,
+        candidates: &[&'a TakeoutEntry],
+    ) -> Option<&'a TakeoutEntry> {
+        let mut unverified: Vec<&'a TakeoutEntry> = Vec::new();
+        for candidate in candidates.iter().copied() {
+            let key = (candidate.folder(), full_name.to_string(), counter);
+            match self.media_lengths.get(&key) {
+                // The same name and size next to the sidecar: the same photo.
+                Some(lengths) if lengths.contains(&media.length) => return Some(candidate),
+                // A different photo lives next to this sidecar.
+                Some(_) => {}
+                None => unverified.push(candidate),
+            }
+        }
+        let first = unverified.first().copied()?;
+        let folder = first.folder();
+        unverified
+            .iter()
+            .all(|c| c.folder() == folder)
+            .then_some(first)
+    }
+}
+
+/// Sidecar matcher across all archives and folders.
 #[must_use]
 pub fn match_entries(entries: &[TakeoutEntry]) -> Vec<MatchResult> {
-    let mut sidecar_by_key: HashMap<String, TakeoutEntry> = HashMap::new();
-    for entry in entries.iter().filter(|e| e.is_sidecar()) {
-        let recovered = recover_media_name_from_sidecar(entry.file_name());
-        let key = normalize_to_key(&recovered);
-        sidecar_by_key.entry(key).or_insert_with(|| entry.clone());
-    }
+    let index = SidecarIndex::new(entries);
 
     let mut results = Vec::new();
     for entry in entries.iter().filter(|e| !e.is_sidecar()) {
-        let key = normalize_to_key(entry.file_name());
-        let sidecar = sidecar_by_key.get(&key).cloned();
+        let sidecar = index.find(entry).cloned();
         let kind = match &sidecar {
             None => MatchKind::Unmatched,
             Some(sc) => classify_match(entry, sc),
@@ -219,5 +366,118 @@ mod tests {
         assert_eq!(normalize_to_key("IMG_5-edited(1).jpg"), "img_5");
         assert_eq!(normalize_to_key("IMG_5(1)-edited.jpg"), "img_5");
         assert_eq!(normalize_to_key("MVIMG_8.MP"), "mvimg_8");
+    }
+
+    fn entry(path: &str, length: u64) -> TakeoutEntry {
+        TakeoutEntry {
+            path: path.to_string(),
+            archive_id: "takeout-001.zip".to_string(),
+            archive_index: 0,
+            zip_entry_index: 0,
+            length,
+            last_write_utc: None,
+            occurrence: 0,
+        }
+    }
+
+    fn sidecar_of(entries: &[TakeoutEntry], media: &str) -> Option<String> {
+        match_entries(entries)
+            .into_iter()
+            .find(|r| r.media.path == media)
+            .expect("media entry")
+            .sidecar
+            .map(|s| s.path)
+    }
+
+    #[test]
+    fn same_name_in_two_folders_keeps_each_own_sidecar() {
+        let e = [
+            entry("2019/IMG_1.jpg", 10),
+            entry("2019/IMG_1.jpg.supplemental-metadata.json", 1),
+            entry("2023/IMG_1.jpg", 20),
+            entry("2023/IMG_1.jpg.supplemental-metadata.json", 1),
+        ];
+        assert_eq!(
+            sidecar_of(&e, "2023/IMG_1.jpg").as_deref(),
+            Some("2023/IMG_1.jpg.supplemental-metadata.json")
+        );
+    }
+
+    #[test]
+    fn numbered_duplicate_uses_numbered_sidecar() {
+        for numbered in ["a/A.jpg.supplemental-metadata(1).json", "a/A.jpg(1).json"] {
+            let e = [
+                entry("a/A.jpg", 10),
+                entry("a/A.jpg.supplemental-metadata.json", 1),
+                entry("a/A(1).jpg", 20),
+                entry("a/A(1).MP4", 30),
+                entry(numbered, 1),
+            ];
+            assert_eq!(sidecar_of(&e, "a/A(1).jpg").as_deref(), Some(numbered));
+            assert_eq!(sidecar_of(&e, "a/A(1).MP4").as_deref(), Some(numbered));
+            assert_eq!(
+                sidecar_of(&e, "a/A.jpg").as_deref(),
+                Some("a/A.jpg.supplemental-metadata.json")
+            );
+        }
+    }
+
+    #[test]
+    fn numbered_duplicate_without_sidecar_does_not_borrow() {
+        let e = [
+            entry("a/A.jpg", 10),
+            entry("a/A.jpg.supplemental-metadata.json", 1),
+            entry("a/A(1).jpg", 20),
+        ];
+        assert_eq!(sidecar_of(&e, "a/A(1).jpg"), None);
+    }
+
+    #[test]
+    fn same_stem_different_extension_prefers_own_sidecar() {
+        let e = [
+            entry("a/B.jpg", 10),
+            entry("a/B.jpg.supplemental-metadata.json", 1),
+            entry("a/B.png", 20),
+            entry("a/B.png.supplemental-metadata.json", 1),
+        ];
+        assert_eq!(
+            sidecar_of(&e, "a/B.png").as_deref(),
+            Some("a/B.png.supplemental-metadata.json")
+        );
+    }
+
+    #[test]
+    fn album_copy_borrows_from_the_folder_holding_the_same_photo() {
+        let e = [
+            entry("2019/IMG_1.jpg", 10),
+            entry("2019/IMG_1.jpg.json", 1),
+            entry("2023/IMG_1.jpg", 20),
+            entry("2023/IMG_1.jpg.json", 1),
+            entry("Trip/IMG_1.jpg", 20),
+        ];
+        assert_eq!(
+            sidecar_of(&e, "Trip/IMG_1.jpg").as_deref(),
+            Some("2023/IMG_1.jpg.json")
+        );
+    }
+
+    #[test]
+    fn different_photo_in_another_folder_is_not_borrowed() {
+        let e = [
+            entry("2019/IMG_1.jpg", 10),
+            entry("2019/IMG_1.jpg.json", 1),
+            entry("Trip/IMG_1.jpg", 20),
+        ];
+        assert_eq!(sidecar_of(&e, "Trip/IMG_1.jpg"), None);
+    }
+
+    #[test]
+    fn ambiguous_cross_folder_sidecars_stay_unmatched() {
+        let e = [
+            entry("2019/IMG_1.jpg.json", 1),
+            entry("2023/IMG_1.jpg.json", 1),
+            entry("Trip/IMG_1.jpg", 20),
+        ];
+        assert_eq!(sidecar_of(&e, "Trip/IMG_1.jpg"), None);
     }
 }
