@@ -76,6 +76,7 @@ public sealed class AppStrings
 
     // Accessibility names, crash reporting, and the per-row remove button.
     public required string RemoveFile { get; init; }
+    public required string RemoveFileTooltip { get; init; }
     public required string RejectedFilesTitle { get; init; }
     public required string NoMediaTitle { get; init; }
     public required string NoMediaMessage { get; init; }
@@ -171,6 +172,7 @@ public static class Localization
         LblSpecial = "תיקיות מיוחדות",
         LblErrors = "שגיאות",
         RemoveFile = "הסר קובץ",
+        RemoveFileTooltip = "הסר קובץ (Delete)",
         RejectedFilesTitle = "קבצים שאינם ZIP או תיקיות ריקות לא נוספו",
         NoMediaTitle = "לא נמצאו תמונות או סרטונים",
         NoMediaMessage = "הארכיונים שנבחרו לא נראים כמו ייצוא Takeout של Google Photos. ודאו שבחרתם את קובצי ה-ZIP שהורדתם מ-Google Takeout ושהם אינם ריקים.",
@@ -245,6 +247,7 @@ public static class Localization
         LblSpecial = "Special folders",
         LblErrors = "Errors",
         RemoveFile = "Remove file",
+        RemoveFileTooltip = "Remove file (Delete)",
         RejectedFilesTitle = "Non-ZIP files or empty folders were not added",
         NoMediaTitle = "No photos or videos found",
         NoMediaMessage = "The selected archives don't look like a Google Photos Takeout export. Make sure you chose the ZIP files you downloaded from Google Takeout and that they aren't empty.",

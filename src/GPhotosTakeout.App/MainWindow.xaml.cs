@@ -20,6 +20,8 @@ public sealed partial class MainWindow : Window
 
     public MainViewModel Vm { get; }
 
+    private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _focusTimer;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -35,18 +37,27 @@ public sealed partial class MainWindow : Window
         Root.SizeChanged += (_, _) => UpdateHeaderInset();
         UpdateHeaderInset();
 
+        _focusTimer = DispatcherQueue.CreateTimer();
+        _focusTimer.Interval = TimeSpan.FromMilliseconds(200);
+        _focusTimer.IsRepeating = false;
+        _focusTimer.Tick += (_, _) => FocusCurrentStep();
+
         Vm.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(Vm.S))
                 DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, RefreshOptionBoxes);
             else if (e.PropertyName == nameof(Vm.Step))
-                DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, FocusCurrentStep);
+            {
+                _focusTimer.Stop();
+                _focusTimer.Start();
+            }
         };
     }
 
     // The button that was just used (e.g. Continue) is collapsed with its step, and WinUI then
     // drops focus on the first control in the window (the language box). Move it to the first
-    // control of the new step instead, after the step's visibility has been applied.
+    // control of the new step instead. This runs from a short timer: WinUI moves focus off the
+    // collapsed button in a later pass, which overrides a merely queued Focus call (#86).
     private void FocusCurrentStep()
     {
         Control target = Vm.Step switch

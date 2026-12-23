@@ -39,7 +39,9 @@
         </Grid>
 
         <!-- ===================== Stepper ===================== -->
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center"
+        <!-- Scales down, never up, so all four steps stay visible in a narrow window (#89). -->
+        <Viewbox Grid.Row="1" StretchDirection="DownOnly" HorizontalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="10"
                     AutomationProperties.Name="{x:Bind Vm.Phase, Mode=OneWay}">
             <StackPanel Orientation="Horizontal" Spacing="8" Opacity="{x:Bind Vm.Step1Opacity, Mode=OneWay}">
                 <Border Width="28" Height="28" CornerRadius="14" Background="{ThemeResource BrandAccentBrush}">
@@ -69,6 +71,7 @@
                 <TextBlock Text="{x:Bind Vm.S.StepperDone, Mode=OneWay}" VerticalAlignment="Center" />
             </StackPanel>
         </StackPanel>
+        </Viewbox>
 
         <!-- ===================== Step 1: Source ===================== -->
         <StackPanel Grid.Row="2" Spacing="12" AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop"
@@ -120,7 +123,7 @@
                                             Background="Transparent" BorderThickness="0" Padding="6,2"
                                             Tag="{x:Bind}" Click="OnRemoveZip"
                                             AutomationProperties.Name="{Binding DataContext.S.RemoveFile, ElementName=Root}"
-                                            ToolTipService.ToolTip="{Binding DataContext.S.RemoveFile, ElementName=Root}" />
+                                            ToolTipService.ToolTip="{Binding DataContext.S.RemoveFileTooltip, ElementName=Root}" />
                                 </Grid>
                             </DataTemplate>
                         </ListView.ItemTemplate>
@@ -167,6 +170,7 @@
 
                         <TextBlock x:Name="LblTimezone" Text="{x:Bind Vm.S.TimezoneLabel, Mode=OneWay}" Style="{StaticResource FieldLabelTextStyle}" />
                         <TextBox Text="{x:Bind Vm.FallbackTimeZone, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="320"
+                                 HorizontalAlignment="Left"
                                  AutomationProperties.LabeledBy="{x:Bind LblTimezone}"
                                  PlaceholderText="{x:Bind Vm.S.TimezonePlaceholder, Mode=OneWay}" />
                         <TextBlock Text="{x:Bind Vm.S.TimezoneInvalid, Mode=OneWay}"

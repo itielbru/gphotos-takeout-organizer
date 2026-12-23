@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+- After a wizard step change, focus waits for WinUI to finish moving it before going to the first control of the new step, instead of being sent back to the language selector (#86).
+- The step indicator shrinks to fit a narrow window (#89).
+- The time-zone box is aligned with the other option boxes (#88).
+- The tooltip of a file's remove button names the `Delete` key (#87).
+
 ## [1.4.0] - 2026-12-15
 
 Final feature release of the 1.x C#/WinUI 3 line before maintenance-only mode while v2 (#71) is developed.
