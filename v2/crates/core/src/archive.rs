@@ -102,10 +102,10 @@ impl TakeoutArchiveReader {
             let mut seen_in_archive: HashMap<String, usize> = HashMap::new();
             for zip_entry_index in 0..archive.len() {
                 let entry = archive.by_index(zip_entry_index)?;
-                if entry.is_dir() || entry.name().ends_with('/') {
+                let raw_name = entry.name()?.into_owned();
+                if entry.is_dir() || raw_name.ends_with('/') {
                     continue;
                 }
-                let raw_name = entry.name().to_string();
                 let leaf = raw_name.rsplit(['/', '\\']).next().unwrap_or("");
                 if leaf.is_empty() {
                     continue;
