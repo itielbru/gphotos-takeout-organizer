@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/* One step larger than Tailwind's defaults: Hebrew was hard to read at 12-14px */
+@theme {
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.45;
+}
+
 /*
  * Vercel Geist × shadcn/ui Design Tokens (see v2/DESIGN.md)
  * Uses color-scheme: light dark + light-dark() with prefers-color-scheme fallback.
@@ -12,11 +20,11 @@
   --card-light: #ffffff;
   --subtle-light: #f4f4f5;
   --hover-light: #f0f0f2;
-  --border-light: #eaeaea;
-  --border-strong-light: #d4d4d8;
+  --border-light: #e0e0e3;
+  --border-strong-light: #c4c4c9;
   --fg-light: #0a0a0a;
-  --muted-light: #666666;
-  --primary-light: #0a0a0a;
+  --muted-light: #4d4d52;
+  --primary-light: #0a5bd3;
   --primary-fg-light: #ffffff;
   --secondary-light: #ffffff;
   --secondary-fg-light: #0a0a0a;
@@ -27,7 +35,7 @@
   --warning-soft-light: rgba(161, 92, 7, 0.1);
   --destructive-light: #cb2431;
   --destructive-soft-light: rgba(203, 36, 49, 0.1);
-  --shadow-light: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-light: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 20px -8px rgba(0, 0, 0, 0.12);
 
   /* Raw dark palette (Vercel Obsidian) */
   --bg-dark: #000000;
@@ -37,9 +45,9 @@
   --border-dark: #262626;
   --border-strong-dark: #3a3a3a;
   --fg-dark: #ededed;
-  --muted-dark: #a1a1a1;
-  --primary-dark: #ededed;
-  --primary-fg-dark: #0a0a0a;
+  --muted-dark: #b8b8bd;
+  --primary-dark: #5aa2ff;
+  --primary-fg-dark: #04101f;
   --secondary-dark: #141414;
   --secondary-fg-dark: #ededed;
   --ring-dark: #3291ff;
@@ -193,14 +201,13 @@ body {
   background-color: var(--background);
   color: var(--foreground);
   font-family:
-    "Geist", "Inter", "Rubik", "Heebo", "Noto Sans Hebrew", system-ui, -apple-system, sans-serif;
-  font-size: 0.875rem;
+    "Geist Variable", "Noto Sans Hebrew Variable", system-ui, -apple-system, sans-serif;
+  font-size: 0.9375rem;
   line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
 }
 
 .font-mono-geist {
-  font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: "Geist Mono Variable", "Noto Sans Hebrew Variable", ui-monospace, Consolas, monospace;
 }
 
 /* Isolate mixed-direction filesystem paths & filenames inside Hebrew RTL */

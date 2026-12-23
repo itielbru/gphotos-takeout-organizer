@@ -68,7 +68,7 @@ export function SourceStep({
         <CardDescription>{t("source.description")}</CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-2.5">
         {/* Drop Zone */}
         <div
           onDragOver={(e) => {
@@ -85,10 +85,10 @@ export function SourceStep({
             }
           }}
           className={cn(
-            "flex flex-col items-center justify-center gap-2 rounded-[var(--radius-card)] border border-dashed px-5 py-4 text-center transition-colors",
+            "flex flex-col items-center justify-center gap-2 rounded-[var(--radius-card)] border border-dashed px-5 py-3 text-center transition-colors",
             highlighted
               ? "border-[var(--primary)] bg-[var(--surface-hover)]"
-              : "border-[var(--border-strong)] bg-[var(--surface-subtle)]/60",
+              : "border-[var(--primary)]/45 bg-[var(--primary)]/5",
           )}
         >
           <div className="space-y-1">

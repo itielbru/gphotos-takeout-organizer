@@ -76,7 +76,7 @@ function ChoiceRow<T extends string>({
               className={cn(
                 "relative flex min-h-9 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-[var(--radius-control)] px-3 text-center text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--focus-ring)]",
                 val === selected
-                  ? "bg-[var(--card)] text-[var(--foreground)] [box-shadow:0_0_0_1px_var(--primary)]"
+                  ? "bg-[var(--primary)] text-[var(--primary-foreground)] [box-shadow:0_1px_3px_rgba(0,0,0,0.2)]"
                   : "text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)]",
               )}
             >
@@ -310,7 +310,7 @@ export function OptionsStep({
           {t("options.back")}
         </Button>
         <Button onClick={onStart}>
-          <Play className="h-3.5 w-3.5" aria-hidden="true" />
+          <Play className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
           {dryRun ? t("options.startDryRun") : t("options.start")}
         </Button>
       </CardFooter>
