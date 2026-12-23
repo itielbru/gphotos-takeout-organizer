@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { Images } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { directionFor, type SupportedLocale } from "./i18n";
+import { SettingsMenu } from "./components/SettingsMenu";
 import { Stepper } from "./components/Stepper";
 import { Badge } from "./components/ui/badge";
 import { OptionsStep } from "./components/steps/OptionsStep";
@@ -296,7 +297,7 @@ export function App() {
 
       {/* One slim bar: name, steps, preferences. The steps drop to their own row when narrow. */}
       <header className="border-b border-[var(--border)] bg-[var(--card)]">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 sm:px-6">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-1.5 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-[var(--primary)] text-[var(--primary-foreground)]">
               <Images className="h-4 w-4" aria-hidden="true" />
@@ -316,33 +317,33 @@ export function App() {
             />
           </div>
 
-          <div className="flex items-center gap-2">
-            <label htmlFor={langSelectId} className="visually-hidden">
+          <SettingsMenu label={t("controls.settings")}>
+            <label htmlFor={langSelectId} className="block text-xs font-medium">
               {t("controls.language")}
+              <select
+                id={langSelectId}
+                value={locale}
+                onChange={(e) => void i18n.changeLanguage(e.target.value as SupportedLocale)}
+                className="mt-1 min-h-9 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-sm text-[var(--foreground)]"
+              >
+                <option value="en">English</option>
+                <option value="he">עברית</option>
+              </select>
             </label>
-            <select
-              id={langSelectId}
-              value={locale}
-              onChange={(e) => void i18n.changeLanguage(e.target.value as SupportedLocale)}
-              className="min-h-8 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-xs text-[var(--foreground)]"
-            >
-              <option value="en">English</option>
-              <option value="he">עברית</option>
-            </select>
-            <label htmlFor={themeSelectId} className="visually-hidden">
+            <label htmlFor={themeSelectId} className="block text-xs font-medium">
               {t("controls.theme")}
+              <select
+                id={themeSelectId}
+                value={theme}
+                onChange={(e) => setTheme(e.target.value as ThemeMode)}
+                className="mt-1 min-h-9 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-sm text-[var(--foreground)]"
+              >
+                <option value="system">{t("controls.themeSystem")}</option>
+                <option value="light">{t("controls.themeLight")}</option>
+                <option value="dark">{t("controls.themeDark")}</option>
+              </select>
             </label>
-            <select
-              id={themeSelectId}
-              value={theme}
-              onChange={(e) => setTheme(e.target.value as ThemeMode)}
-              className="min-h-8 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-xs text-[var(--foreground)]"
-            >
-              <option value="system">{t("controls.themeSystem")}</option>
-              <option value="light">{t("controls.themeLight")}</option>
-              <option value="dark">{t("controls.themeDark")}</option>
-            </select>
-          </div>
+          </SettingsMenu>
         </div>
       </header>
 

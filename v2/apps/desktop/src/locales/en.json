@@ -5,6 +5,7 @@
     "previewBadge": "Browser Preview"
   },
   "controls": {
+    "settings": "Settings",
     "language": "Language",
     "theme": "Theme",
     "themeSystem": "System",

@@ -38,6 +38,7 @@ describe("V2 Desktop App", () => {
 
     await expectNoA11yViolations(container);
 
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     const langSelect = screen.getByLabelText("Language");
     fireEvent.change(langSelect, { target: { value: "he" } });
 
@@ -54,6 +55,7 @@ describe("V2 Desktop App", () => {
   it("re-translates a visible validation message when the language changes", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     fireEvent.change(screen.getByLabelText("Language"), { target: { value: "he" } });
     expect(screen.getByRole("alert")).toHaveTextContent("יש לבחור לפחות קובץ ZIP");
   });
@@ -73,6 +75,17 @@ describe("V2 Desktop App", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("main")));
   });
 
+  it("opens settings from the gear button and closes it with Escape", () => {
+    render(<App />);
+    const gear = screen.getByRole("button", { name: "Settings" });
+    expect(screen.queryByLabelText("Language")).not.toBeInTheDocument();
+    fireEvent.click(gear);
+    expect(screen.getByLabelText("Language")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByLabelText("Language")).not.toBeInTheDocument();
+    expect(gear).toHaveFocus();
+  });
+
   it("persists theme selection and syncs meta color-scheme", async () => {
     render(<App />);
 
@@ -80,6 +93,7 @@ describe("V2 Desktop App", () => {
     expect(document.documentElement.dataset.theme).toBe("system");
     expect(meta?.getAttribute("content")).toBe("light dark");
 
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     const themeSelect = screen.getByLabelText("Theme");
     fireEvent.change(themeSelect, { target: { value: "dark" } });
     expect(document.documentElement.dataset.theme).toBe("dark");
