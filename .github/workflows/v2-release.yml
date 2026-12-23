@@ -113,22 +113,22 @@ jobs:
           & "$tools/exiftool.exe" -ver
           if ($LASTEXITCODE -ne 0) { throw "exiftool -ver failed" }
 
-      - name: Patch Tauri version
-        shell: pwsh
+      - name: Stamp version
+        working-directory: v2
+        env:
+          V2_VERSION: ${{ steps.ver.outputs.version }}
+        shell: bash
         run: |
-          $v = "${{ steps.ver.outputs.version }}"
-          $confPath = "v2/apps/desktop/src-tauri/tauri.conf.json"
-          $json = Get-Content $confPath -Raw | ConvertFrom-Json
-          $json.version = $v
-          $json | ConvertTo-Json -Depth 12 | Set-Content $confPath -Encoding utf8
+          node scripts/set-version.mjs "$V2_VERSION"
+          cargo update --workspace
 
       - name: Build Tauri NSIS installer (Windows)
         working-directory: v2/apps/desktop
-        run: npx --yes @tauri-apps/cli@^2 build --bundles nsis
+        run: npx --yes @tauri-apps/cli@^2 build --bundles nsis -- --locked
 
       - name: Build v2 CLI release binary (Windows)
         working-directory: v2
-        run: cargo build --release -p gphotos-cli
+        run: cargo build --release -p gphotos-cli --locked
 
       - name: Stage Windows artifacts
         shell: pwsh
@@ -233,26 +233,22 @@ jobs:
           chmod +x "$tools/exiftool"
           "$tools/exiftool" -ver
 
-      - name: Patch Tauri version
-        shell: bash
-        run: |
-          node -e '
-            const fs = require("fs");
-            const p = "v2/apps/desktop/src-tauri/tauri.conf.json";
-            const json = JSON.parse(fs.readFileSync(p, "utf8"));
-            json.version = process.env.V2_VERSION;
-            fs.writeFileSync(p, JSON.stringify(json, null, 2) + "\n");
-          '
+      - name: Stamp version
+        working-directory: v2
         env:
           V2_VERSION: ${{ steps.ver.outputs.version }}
+        shell: bash
+        run: |
+          node scripts/set-version.mjs "$V2_VERSION"
+          cargo update --workspace
 
       - name: Build Tauri DMG (macOS)
         working-directory: v2/apps/desktop
-        run: npx --yes @tauri-apps/cli@^2 build --bundles dmg
+        run: npx --yes @tauri-apps/cli@^2 build --bundles dmg -- --locked
 
       - name: Build v2 CLI release binary (macOS)
         working-directory: v2
-        run: cargo build --release -p gphotos-cli
+        run: cargo build --release -p gphotos-cli --locked
 
       - name: Stage macOS artifacts
         shell: bash
