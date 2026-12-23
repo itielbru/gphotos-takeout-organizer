@@ -287,7 +287,7 @@ export function App() {
   };
 
   return (
-    <div dir={dir} className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
+    <div dir={dir} className="flex min-h-screen flex-col bg-[var(--background)] text-[var(--foreground)]">
       <a
         href="#main-content"
         className="visually-hidden fixed top-3 start-3 z-50 rounded-[var(--radius-control)] bg-[var(--primary)] px-3 py-2 text-xs font-medium text-[var(--primary-foreground)]"
@@ -347,9 +347,9 @@ export function App() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-4xl px-4 py-2 sm:px-6">
+      <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 sm:px-6">
         {/* Active Step */}
-        <main ref={mainRef} id="main-content" tabIndex={-1} className="outline-none">
+        <main ref={mainRef} id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
           {step === "source" && (
             <SourceStep
               zips={zips}

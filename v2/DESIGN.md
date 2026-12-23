@@ -24,7 +24,7 @@ All UI surfaces, borders, text, and controls MUST consume semantic CSS custom pr
 
 | Token | Light Mode (Geist White) | Dark Mode (Geist Obsidian) | Role |
 | --- | --- | --- | --- |
-| `--background` | `#fafafa` | `#000000` | App canvas |
+| `--background` | `#ffffff` | `#0a0a0a` | App canvas |
 | `--card` | `#ffffff` | `#0a0a0a` | Primary card surfaces |
 | `--surface-subtle` | `#f4f4f5` | `#111111` | Recessed panels, dropzones, table headers, KPI tiles |
 | `--surface-hover` | `#f0f0f2` | `#1a1a1a` | Interactive hover surface |
@@ -75,6 +75,7 @@ All UI surfaces, borders, text, and controls MUST consume semantic CSS custom pr
 
 ## 5. Layout, RTL & Accessibility Rules (Do's & Don'ts)
 
+- **No step panel:** each step sits directly on the window and fills its height; the action bar is at the bottom edge with a full-width divider.
 - **Top bar:** app name, steps and a gear button that holds language and theme; the steps take their own row when they do not fit.
 - **Framed content:** the step bar sits in one frame; text in chips, segments and number tiles is centred in its frame.
 - **Single choices:** a labelled row with a segmented control of native radios; only the selected option is explained underneath.

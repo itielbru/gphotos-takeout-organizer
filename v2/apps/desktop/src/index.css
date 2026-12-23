@@ -16,7 +16,7 @@
   color-scheme: light dark;
 
   /* Raw light palette */
-  --bg-light: #fafafa;
+  --bg-light: #ffffff;
   --card-light: #ffffff;
   --subtle-light: #f4f4f5;
   --hover-light: #f0f0f2;
@@ -38,7 +38,7 @@
   --shadow-light: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 20px -8px rgba(0, 0, 0, 0.12);
 
   /* Raw dark palette (Vercel Obsidian) */
-  --bg-dark: #000000;
+  --bg-dark: #0a0a0a;
   --card-dark: #0a0a0a;
   --subtle-dark: #111111;
   --hover-dark: #1a1a1a;
@@ -183,6 +183,7 @@
 }
 
 html {
+  overflow-x: clip;
   accent-color: var(--primary);
   /* Keep focused fields clear of the sticky step footer */
   scroll-padding-block-end: 5rem;
