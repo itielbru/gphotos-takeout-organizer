@@ -7,10 +7,14 @@ All notable changes to this project are documented here. The format is based on
 ## [Unreleased]
 
 ### Fixed
+<<<<<<< HEAD
+- Photos no longer get the date and location of another photo's JSON sidecar. A sidecar in the photo's own folder wins, numbered copies such as `A(1).jpg` use their own numbered sidecar, and another folder's sidecar is used only when it is clear which photo it describes. When it is not clear, the file counts as unmatched and is dated by the existing fallbacks. Output from an earlier run keeps its old dates, so process the export again into an empty output folder.
+=======
 - After a wizard step change, focus waits for WinUI to finish moving it before going to the first control of the new step, instead of being sent back to the language selector (#86).
 - The step indicator shrinks to fit a narrow window (#89).
 - The time-zone box is aligned with the other option boxes (#88).
 - The tooltip of a file's remove button names the `Delete` key (#87).
+>>>>>>> origin/main
 
 ## [1.4.0] - 2026-12-15
 

@@ -5,9 +5,9 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use gphotos_core::{
-    default_fallback_time_zone, expand_input_paths, locate_exiftool, validate_auxiliary_path,
-    validate_options, write_report_csv, write_report_json, ProcessingOptions, ProcessingPipeline,
-    ProcessingProgress, ProcessingReport,
+    default_fallback_time_zone, default_log_path, expand_input_paths, locate_exiftool,
+    validate_auxiliary_path, validate_options, write_report_csv, write_report_json,
+    ProcessingOptions, ProcessingPipeline, ProcessingProgress, ProcessingReport,
 };
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
@@ -133,6 +133,9 @@ async fn start_processing(
     if options.write_metadata && options.exiftool_path.is_none() {
         options.exiftool_path = locate_exiftool().map(|p| p.to_string_lossy().into_owned());
     }
+    if options.log_path.is_none() {
+        options.log_path = default_log_path().map(|p| p.to_string_lossy().into_owned());
+    }
     validate_options(&options).map_err(|e| e.to_string())?;
 
     let cancel = Arc::new(AtomicBool::new(false));
@@ -177,7 +180,10 @@ async fn start_processing(
         };
 
         ProcessingPipeline::run(&options, Some(cancel_for_task.as_ref()), Some(&on_progress))
-            .map_err(|e| e.to_string())
+            .map_err(|e| match options.log_path.as_deref() {
+                Some(log) => format!("{e} (log: {log})"),
+                None => e.to_string(),
+            })
     })
     .await;
 

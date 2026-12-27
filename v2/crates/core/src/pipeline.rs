@@ -10,14 +10,16 @@ use rayon::prelude::*;
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 
-use crate::albums::{copy_album_entry, link_album_entry, AlbumManifestCollector};
+use crate::albums::{
+    copy_album_entry, link_album_entry, AlbumManifestCollector, ALBUMS_MANIFEST_FILE,
+};
 use crate::archive::{hex_upper, ArchiveError, TakeoutArchiveReader};
 use crate::dates::{
     format_offset_seconds, resolve_date, DateSource, ResolvedDate, TimezoneResolver,
 };
 use crate::exif_reader::try_read_exif_date;
 use crate::exiftool::{ExifMetadata, ExifToolPool};
-use crate::journal::ResumeJournal;
+use crate::journal::{ResumeJournal, JOURNAL_FILE_NAME};
 use crate::matching::{is_media, match_entries};
 use crate::models::{
     AlbumStrategy, DuplicateHandling, FileOutcome, MatchResult, OutputStructure, ProcessingOptions,
@@ -27,6 +29,7 @@ use crate::paths::{
     build_destination_path, classify_special_folder, is_main_library_folder, last_segment,
     move_unique, sanitize_album, SpecialFolder,
 };
+use crate::runlog::RunLog;
 
 #[derive(Debug, Error)]
 pub enum PipelineError {
@@ -247,6 +250,24 @@ impl ProcessingPipeline {
         cancel: Option<&AtomicBool>,
         progress: Option<&(dyn Fn(&ProcessingProgress) + Send + Sync)>,
     ) -> Result<ProcessingReport, PipelineError> {
+        let log = open_log(options)?;
+        let log = log.as_ref();
+        if let Some(log) = log {
+            log_start(log, options);
+        }
+        let result = Self::process(options, cancel, progress, log);
+        if let Some(log) = log {
+            log_end(log, &result);
+        }
+        result
+    }
+
+    fn process(
+        options: &ProcessingOptions,
+        cancel: Option<&AtomicBool>,
+        progress: Option<&(dyn Fn(&ProcessingProgress) + Send + Sync)>,
+        log: Option<&RunLog>,
+    ) -> Result<ProcessingReport, PipelineError> {
         validate_options(options)?;
 
         let clock = Instant::now();
@@ -262,6 +283,13 @@ impl ProcessingPipeline {
             .filter(|m| is_media(m.media.file_name()))
             .collect();
         let skipped_non_media = total_non_sidecar - media.len();
+        if let Some(log) = log {
+            log.info(&format!(
+                "indexed entries={} media={} skipped_non_media={skipped_non_media}",
+                entries.len(),
+                media.len()
+            ));
+        }
 
         let output_root = PathBuf::from(&options.output_directory);
         let journal = ResumeJournal::open(&output_root)?;
@@ -331,6 +359,10 @@ impl ProcessingPipeline {
                 }
             };
 
+            if let Some(log) = log {
+                log_file(log, m, &outcome);
+            }
+
             if let Ok(mut list) = outcomes.lock() {
                 list.push(outcome);
             }
@@ -398,6 +430,73 @@ impl ProcessingPipeline {
             error_messages: error_messages.into_inner().unwrap_or_default(),
             outcomes: outcomes.into_inner().unwrap_or_default(),
         })
+    }
+}
+
+/// Opens the run log, refusing a path that would append to a file the run relies on.
+/// A log that cannot be created is skipped: it must not stop the run.
+fn open_log(options: &ProcessingOptions) -> Result<Option<RunLog>, PipelineError> {
+    let Some(path) = options.log_path.as_deref().map(Path::new) else {
+        return Ok(None);
+    };
+    validate_auxiliary_path(&options.input_zips, path)?;
+    let output = Path::new(&options.output_directory);
+    for reserved in [JOURNAL_FILE_NAME, ALBUMS_MANIFEST_FILE] {
+        if normalize_for_compare(path) == normalize_for_compare(&output.join(reserved)) {
+            return Err(PipelineError::Validation(format!(
+                "log path cannot be '{reserved}' in the output folder"
+            )));
+        }
+    }
+    Ok(RunLog::open(path).ok())
+}
+
+fn log_start(log: &RunLog, options: &ProcessingOptions) {
+    log.info(&format!(
+        "start version={} os={} arch={}",
+        crate::crate_version(),
+        std::env::consts::OS,
+        std::env::consts::ARCH
+    ));
+    // Debug output of the options keeps new settings in the log without edits here.
+    log.info(&format!("options {options:?}"));
+}
+
+fn log_file(log: &RunLog, m: &MatchResult, outcome: &FileOutcome) {
+    let line = format!(
+        "file=\"{}\" match={:?} sidecar=\"{}\" date={} duplicate={} metadata={} -> \"{}\"",
+        m.media.path,
+        m.kind,
+        m.sidecar.as_ref().map_or("", |s| s.path.as_str()),
+        outcome.date_source.as_deref().unwrap_or("none"),
+        outcome.is_duplicate,
+        outcome.metadata_written,
+        outcome.destination_path.as_deref().unwrap_or("")
+    );
+    match &outcome.error {
+        Some(err) => log.error(&format!("{line} error={err}")),
+        None => log.info(&line),
+    }
+}
+
+fn log_end(log: &RunLog, result: &Result<ProcessingReport, PipelineError>) {
+    match result {
+        Ok(report) => {
+            for message in &report.error_messages {
+                log.error(message);
+            }
+            log.info(&format!(
+                "done total={} matched={} unmatched={} duplicates={} metadata_written={} errors={} cancelled={}",
+                report.total_media,
+                report.matched,
+                report.unmatched,
+                report.duplicates,
+                report.metadata_written,
+                report.errors,
+                report.cancelled
+            ));
+        }
+        Err(err) => log.error(&format!("run failed: {err}")),
     }
 }
 

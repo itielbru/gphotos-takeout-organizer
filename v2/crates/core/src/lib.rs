@@ -9,6 +9,7 @@ pub mod models;
 pub mod paths;
 pub mod pipeline;
 pub mod report;
+pub mod runlog;
 mod zip_index;
 
 pub use exiftool::{locate_exiftool, ExifMetadata, ExifToolError, ExifToolPool};
@@ -24,6 +25,7 @@ pub use pipeline::{
     ProcessingProgress,
 };
 pub use report::{write_report_csv, write_report_json};
+pub use runlog::default_log_path;
 
 /// Returns the crate version string.
 #[must_use]

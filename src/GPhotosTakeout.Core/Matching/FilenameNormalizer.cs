@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace GPhotosTakeout.Core.Matching;
@@ -113,7 +114,7 @@ public static class FilenameNormalizer
         {
             previous = name;
             name = RemoveEditedMarker(name);
-            name = RemoveDuplicateCounter(name);
+            name = SplitDuplicateCounter(name).Name;
         } while (name != previous);
 
         return name.Trim().ToLowerInvariant();
@@ -139,9 +140,57 @@ public static class FilenameNormalizer
         return name;
     }
 
-    private static string RemoveDuplicateCounter(string name)
+    private static (string Name, int? Counter) SplitDuplicateCounter(string name)
     {
         var m = DuplicateCounter.Match(name);
-        return m.Success ? name[..m.Index] : name;
+        return m.Success
+            ? (name[..m.Index], int.Parse(m.Groups[1].ValueSpan, CultureInfo.InvariantCulture))
+            : (name, null);
+    }
+
+    /// <summary>
+    /// Takes a media filename apart into what it refers to: the name itself, the
+    /// "(N)" duplicate counter and whether it is an "-edited" copy.
+    /// </summary>
+    internal static MediaName ParseMediaName(string fileName)
+    {
+        var name = StripKnownMediaExtension(fileName);
+        var extension = fileName[name.Length..].ToLowerInvariant();
+        var counter = 0;
+        var edited = false;
+        while (true)
+        {
+            var unmarked = RemoveEditedMarker(name);
+            if (unmarked != name)
+            {
+                edited = true;
+                name = unmarked;
+                continue;
+            }
+
+            var (uncounted, n) = SplitDuplicateCounter(name);
+            if (n is null)
+                break;
+            counter = n.Value;
+            name = uncounted;
+        }
+
+        var stem = name.Trim().ToLowerInvariant();
+        return new MediaName(stem + extension, stem, counter, edited);
+    }
+
+    /// <summary>
+    /// Parses the media name a sidecar describes. Takeout puts the duplicate counter
+    /// at the end of the sidecar name, so the sidecar of "A(1).jpg" is
+    /// "A.jpg.supplemental-metadata(1).json" (or "A.jpg(1).json").
+    /// </summary>
+    internal static MediaName ParseSidecarName(string sidecarFileName)
+    {
+        var (uncounted, counter) = SplitDuplicateCounter(sidecarFileName[..^".json".Length]);
+        var name = ParseMediaName(StripSupplementalToken(uncounted));
+        return counter is { } n ? name with { Counter = n } : name;
     }
 }
+
+/// <summary>A media filename taken apart; <c>Full</c> and <c>Stem</c> are lowercase.</summary>
+internal readonly record struct MediaName(string Full, string Stem, int Counter, bool Edited);

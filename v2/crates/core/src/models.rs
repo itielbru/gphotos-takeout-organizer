@@ -47,6 +47,9 @@ pub struct ProcessingOptions {
     pub cpu_parallelism: usize,
     pub exiftool_parallelism: usize,
     pub exiftool_timeout_secs: u64,
+    /// Where to write the run log; `None` writes no log.
+    #[serde(default)]
+    pub log_path: Option<String>,
 }
 
 impl Default for ProcessingOptions {
@@ -67,6 +70,7 @@ impl Default for ProcessingOptions {
                 .unwrap_or(4),
             exiftool_parallelism: 2,
             exiftool_timeout_secs: 300,
+            log_path: None,
         }
     }
 }
