@@ -69,7 +69,11 @@ function ChoiceRow<T extends string>({
           role="radiogroup"
           aria-labelledby={name}
           aria-describedby={hintId}
-          className="flex flex-wrap gap-1 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-hover)] p-1"
+          className={cn(
+            "gap-1 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-hover)] p-1",
+            // four choices sit two by two when narrow, so none is left alone on a row
+            values.length > 3 ? "grid grid-cols-2 sm:flex" : "flex flex-wrap",
+          )}
         >
           {values.map((val) => (
             <label

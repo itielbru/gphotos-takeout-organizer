@@ -234,198 +234,200 @@ export function SummaryStep({
         </div>
 
         {/* Per-file results viewer (ROADMAP 3.2) */}
-        <div className="space-y-3 border-t border-[var(--border)] pt-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 id={tableCaptionId} className="text-sm font-semibold text-[var(--foreground)]">
-              {t("summary.viewerTitle")}
-            </h3>
+        {!nothingNew && (
+          <div className="space-y-3 border-t border-[var(--border)] pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 id={tableCaptionId} className="text-sm font-semibold text-[var(--foreground)]">
+                {t("summary.viewerTitle")}
+              </h3>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(["all", "ok", "duplicate", "error", "unmatched"] as const).map((key) => {
-                const active = statusFilter === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setStatusFilter(key)}
-                    className={cn(
-                      "inline-flex min-h-8 items-center justify-center rounded-[var(--radius-pill)] border px-3 pt-0.5 text-xs font-medium transition-colors cursor-pointer",
-                      active
-                        ? "border-transparent bg-[var(--primary)] text-[var(--primary-foreground)]"
-                        : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]",
-                    )}
-                  >
-                    {t(`summary.filters.${key}`, { count: counts[key] })}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Search & date-source controls */}
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <div className="relative flex-1">
-              <label htmlFor={searchId} className="visually-hidden">
-                {t("summary.searchLabel")}
-              </label>
-              <Search
-                className="pointer-events-none absolute top-1/2 start-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted-foreground)]"
-                aria-hidden="true"
-              />
-              <input
-                id={searchId}
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t("summary.searchPlaceholder")}
-                className="min-h-9 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] ps-8 pe-3 py-1.5 text-xs sm:text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]"
-              />
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(["all", "ok", "duplicate", "error", "unmatched"] as const).map((key) => {
+                  const active = statusFilter === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setStatusFilter(key)}
+                      className={cn(
+                        "inline-flex min-h-8 items-center justify-center rounded-[var(--radius-pill)] border px-3 pt-0.5 text-xs font-medium transition-colors cursor-pointer",
+                        active
+                          ? "border-transparent bg-[var(--primary)] text-[var(--primary-foreground)]"
+                          : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]",
+                      )}
+                    >
+                      {t(`summary.filters.${key}`, { count: counts[key] })}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="sm:w-48">
-              <label htmlFor={dateFilterId} className="visually-hidden">
-                {t("summary.dateSourceLabel")}
-              </label>
-              <select
-                id={dateFilterId}
-                value={dateFilter}
-                onChange={(e) => setDateFilter(e.target.value)}
-                className="min-h-9 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs sm:text-sm text-[var(--foreground)]"
-              >
-                <option value="all">{t("summary.dateSources.all")}</option>
-                {availableDateSources.map((src) => (
-                  <option key={src} value={src}>
-                    {t(`summary.dateSources.${src}`, { defaultValue: src })}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+            {/* Search & date-source controls */}
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="relative flex-1">
+                <label htmlFor={searchId} className="visually-hidden">
+                  {t("summary.searchLabel")}
+                </label>
+                <Search
+                  className="pointer-events-none absolute top-1/2 start-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted-foreground)]"
+                  aria-hidden="true"
+                />
+                <input
+                  id={searchId}
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t("summary.searchPlaceholder")}
+                  className="min-h-9 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] ps-8 pe-3 py-1.5 text-xs sm:text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]"
+                />
+              </div>
 
-          {/* Virtualized responsive table */}
-          <div
-            ref={scrollParentRef}
-            tabIndex={0}
-            role="region"
-            aria-labelledby={tableCaptionId}
-            className="results-table-region max-h-[max(140px,calc(100vh-476px))] overflow-auto rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)]"
-          >
-            {filtered.length === 0 ? (
-              <p className="px-4 py-8 text-center text-xs text-[var(--muted-foreground)]">
-                {t("summary.emptyResults")}
-              </p>
-            ) : (
-              <table className="results-table w-full border-collapse text-start text-xs">
-                <caption className="visually-hidden">{t("summary.viewerCaption")}</caption>
-                <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--muted-foreground)]">
-                  <tr>
-                    <th scope="col" className="px-2 py-1.5 font-medium text-start">
-                      {t("summary.columns.file")}
-                    </th>
-                    <th scope="col" className="px-2 py-1.5 font-medium text-start">
-                      {t("summary.columns.destination")}
-                    </th>
-                    <th scope="col" className="px-2 py-1.5 font-medium text-start">
-                      {t("summary.columns.dateSource")}
-                    </th>
-                    <th scope="col" className="px-2 py-1.5 font-medium text-start">
-                      {t("summary.columns.status")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border)]">
-                  {topPadding > 0 && (
-                    <tr aria-hidden="true">
-                      <td colSpan={4} style={{ height: `${topPadding}px`, padding: 0 }} />
+              <div className="sm:w-48">
+                <label htmlFor={dateFilterId} className="visually-hidden">
+                  {t("summary.dateSourceLabel")}
+                </label>
+                <select
+                  id={dateFilterId}
+                  value={dateFilter}
+                  onChange={(e) => setDateFilter(e.target.value)}
+                  className="min-h-9 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs sm:text-sm text-[var(--foreground)]"
+                >
+                  <option value="all">{t("summary.dateSources.all")}</option>
+                  {availableDateSources.map((src) => (
+                    <option key={src} value={src}>
+                      {t(`summary.dateSources.${src}`, { defaultValue: src })}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Virtualized responsive table */}
+            <div
+              ref={scrollParentRef}
+              tabIndex={0}
+              role="region"
+              aria-labelledby={tableCaptionId}
+              className="results-table-region max-h-[max(140px,calc(100vh-476px))] overflow-auto rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)]"
+            >
+              {filtered.length === 0 ? (
+                <p className="px-4 py-8 text-center text-xs text-[var(--muted-foreground)]">
+                  {t("summary.emptyResults")}
+                </p>
+              ) : (
+                <table className="results-table w-full border-collapse text-start text-xs">
+                  <caption className="visually-hidden">{t("summary.viewerCaption")}</caption>
+                  <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--muted-foreground)]">
+                    <tr>
+                      <th scope="col" className="px-2 py-1.5 font-medium text-start">
+                        {t("summary.columns.file")}
+                      </th>
+                      <th scope="col" className="px-2 py-1.5 font-medium text-start">
+                        {t("summary.columns.destination")}
+                      </th>
+                      <th scope="col" className="px-2 py-1.5 font-medium text-start">
+                        {t("summary.columns.dateSource")}
+                      </th>
+                      <th scope="col" className="px-2 py-1.5 font-medium text-start">
+                        {t("summary.columns.status")}
+                      </th>
                     </tr>
-                  )}
-                  {visibleIndices.map((rowIndex) => {
-                    const row = filtered[rowIndex];
-                    if (!row) return null;
-                    const cls = classifyOutcome(row);
-                    // A file can be organized and still fail at writing its metadata.
-                    const partial = cls === "error" && row.destinationPath != null;
-                    const badgeVariant = partial
-                      ? "warning"
-                      : cls === "error"
-                        ? "destructive"
-                        : cls === "duplicate"
-                          ? "warning"
-                          : "success";
-                    const statusLabel = partial
-                      ? t("summary.status.partial")
-                      : cls === "error"
-                        ? t("summary.status.error")
-                        : cls === "duplicate"
-                          ? t("summary.status.duplicate")
-                          : row.planned
-                            ? t("summary.status.planned")
-                            : t("summary.status.organized");
-                    const dateLabel = row.dateSource
-                      ? t(`summary.dateSources.${row.dateSource}`, {
-                          defaultValue: row.dateSource,
-                        })
-                      : "—";
-
-                    return (
-                      <tr
-                        key={`${row.sourceFolder}/${row.fileName}-${rowIndex}`}
-                        data-index={rowIndex}
-                        ref={useVirtual ? virtualizer.measureElement : undefined}
-                        className="results-row hover:bg-[var(--surface-hover)]/70 transition-colors"
-                      >
-                        <td
-                          data-label={t("summary.columns.file")}
-                          className="px-2 py-1.5 max-w-[220px]"
-                        >
-                          <span
-                            dir="ltr"
-                            title={row.fileName}
-                            className="bidi-path font-mono-geist block truncate text-[var(--foreground)]"
-                          >
-                            {row.fileName}
-                          </span>
-                        </td>
-                        <td
-                          data-label={t("summary.columns.destination")}
-                          className="px-2 py-1.5 max-w-[260px]"
-                        >
-                          <span
-                            dir="ltr"
-                            title={row.destinationPath ?? "—"}
-                            className="bidi-path font-mono-geist block truncate text-[var(--muted-foreground)]"
-                          >
-                            {row.destinationPath ?? (row.error ? "" : "—")}
-                          </span>
-                          {row.error && (
-                            <span dir="auto" className="block break-words text-[var(--destructive)]">
-                              {row.error}
-                            </span>
-                          )}
-                        </td>
-                        <td
-                          data-label={t("summary.columns.dateSource")}
-                          className="px-2 py-1.5 whitespace-nowrap text-[var(--foreground)]"
-                        >
-                          {dateLabel}
-                        </td>
-                        <td data-label={t("summary.columns.status")} className="px-2 py-1.5">
-                          <Badge variant={badgeVariant}>{statusLabel}</Badge>
-                        </td>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]">
+                    {topPadding > 0 && (
+                      <tr aria-hidden="true">
+                        <td colSpan={4} style={{ height: `${topPadding}px`, padding: 0 }} />
                       </tr>
-                    );
-                  })}
-                  {bottomPadding > 0 && (
-                    <tr aria-hidden="true">
-                      <td colSpan={4} style={{ height: `${bottomPadding}px`, padding: 0 }} />
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            )}
+                    )}
+                    {visibleIndices.map((rowIndex) => {
+                      const row = filtered[rowIndex];
+                      if (!row) return null;
+                      const cls = classifyOutcome(row);
+                      // A file can be organized and still fail at writing its metadata.
+                      const partial = cls === "error" && row.destinationPath != null;
+                      const badgeVariant = partial
+                        ? "warning"
+                        : cls === "error"
+                          ? "destructive"
+                          : cls === "duplicate"
+                            ? "warning"
+                            : "success";
+                      const statusLabel = partial
+                        ? t("summary.status.partial")
+                        : cls === "error"
+                          ? t("summary.status.error")
+                          : cls === "duplicate"
+                            ? t("summary.status.duplicate")
+                            : row.planned
+                              ? t("summary.status.planned")
+                              : t("summary.status.organized");
+                      const dateLabel = row.dateSource
+                        ? t(`summary.dateSources.${row.dateSource}`, {
+                            defaultValue: row.dateSource,
+                          })
+                        : "—";
+
+                      return (
+                        <tr
+                          key={`${row.sourceFolder}/${row.fileName}-${rowIndex}`}
+                          data-index={rowIndex}
+                          ref={useVirtual ? virtualizer.measureElement : undefined}
+                          className="results-row hover:bg-[var(--surface-hover)]/70 transition-colors"
+                        >
+                          <td
+                            data-label={t("summary.columns.file")}
+                            className="px-2 py-1.5 max-w-[220px]"
+                          >
+                            <span
+                              dir="ltr"
+                              title={row.fileName}
+                              className="bidi-path font-mono-geist block truncate text-[var(--foreground)]"
+                            >
+                              {row.fileName}
+                            </span>
+                          </td>
+                          <td
+                            data-label={t("summary.columns.destination")}
+                            className="px-2 py-1.5 max-w-[260px]"
+                          >
+                            <span
+                              dir="ltr"
+                              title={row.destinationPath ?? "—"}
+                              className="bidi-path font-mono-geist block truncate text-[var(--muted-foreground)]"
+                            >
+                              {row.destinationPath ?? (row.error ? "" : "—")}
+                            </span>
+                            {row.error && (
+                              <span dir="auto" className="block break-words text-[var(--destructive)]">
+                                {row.error}
+                              </span>
+                            )}
+                          </td>
+                          <td
+                            data-label={t("summary.columns.dateSource")}
+                            className="px-2 py-1.5 whitespace-nowrap text-[var(--foreground)]"
+                          >
+                            {dateLabel}
+                          </td>
+                          <td data-label={t("summary.columns.status")} className="px-2 py-1.5">
+                            <Badge variant={badgeVariant}>{statusLabel}</Badge>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {bottomPadding > 0 && (
+                      <tr aria-hidden="true">
+                        <td colSpan={4} style={{ height: `${bottomPadding}px`, padding: 0 }} />
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </CardContent>
 
       <CardFooter>
