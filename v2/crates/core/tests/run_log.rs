@@ -83,3 +83,22 @@ fn log_cannot_be_written_into_an_input_archive() {
     assert_eq!(fs::read(root.join("takeout-001.zip")).unwrap(), before);
     let _ = fs::remove_dir_all(root);
 }
+
+#[test]
+fn a_second_run_reports_what_it_skipped_and_a_preview_writes_nothing() {
+    let (root, options) = workspace("again");
+    let preview = ProcessingOptions {
+        dry_run: true,
+        ..options.clone()
+    };
+    ProcessingPipeline::run(&preview, None, None).unwrap();
+    assert!(!root.join("out").exists());
+
+    let first = ProcessingPipeline::run(&options, None, None).unwrap();
+    let second = ProcessingPipeline::run(&options, None, None).unwrap();
+    assert_eq!(first.already_done, 0);
+    assert_eq!(second.already_done, 1);
+    assert_eq!(second.total_media, 1);
+    assert!(second.outcomes.is_empty());
+    let _ = fs::remove_dir_all(root);
+}

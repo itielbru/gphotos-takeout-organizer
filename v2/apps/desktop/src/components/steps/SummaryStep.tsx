@@ -10,7 +10,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { FileOutcome, ProcessingReport } from "../../lib/types";
+import type { ExportNotice, FileOutcome, ProcessingReport } from "../../lib/types";
 import { cn } from "../../lib/utils";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -20,9 +20,8 @@ type StatusFilter = "all" | "ok" | "duplicate" | "error" | "unmatched";
 
 export interface SummaryStepProps {
   report: ProcessingReport;
-  outputDir: string;
   locale: string;
-  exportNotice: { kind: "ok" } | { kind: "error"; message: string } | null;
+  exportNotice: ExportNotice | null;
   onOpenFolder: () => void;
   onExport: (format: "csv" | "json") => void;
   onNewRun: () => void;
@@ -36,7 +35,6 @@ function classifyOutcome(outcome: FileOutcome): "ok" | "duplicate" | "error" {
 
 export function SummaryStep({
   report,
-  outputDir,
   locale,
   exportNotice,
   onOpenFolder,
@@ -114,6 +112,13 @@ export function SummaryStep({
     ? virtualItems.map((v) => v.index)
     : filtered.slice(0, 100).map((_, idx) => idx);
 
+  // Messages that belong to the run as a whole; per-file ones are in the table.
+  const runMessages = useMemo(() => {
+    const perFile = new Set(report.outcomes.map((o) => `${o.fileName}: ${o.error ?? ""}`));
+    return report.errorMessages.filter((m) => !perFile.has(m));
+  }, [report.errorMessages, report.outcomes]);
+  const nothingNew = report.totalMedia > 0 && report.alreadyDone === report.totalMedia;
+
   const HeaderIcon = report.cancelled
     ? XCircle
     : report.errors > 0
@@ -131,7 +136,9 @@ export function SummaryStep({
       ? t("summary.titleDryRun")
       : report.errors > 0
         ? t("summary.titleWithErrors")
-        : t("summary.title");
+        : nothingNew
+          ? t("summary.titleNothingNew")
+          : t("summary.title");
 
   const description = report.cancelled
     ? t("summary.descriptionCancelled")
@@ -139,7 +146,9 @@ export function SummaryStep({
       ? t("summary.descriptionDryRun")
       : report.errors > 0
         ? t("summary.descriptionWithErrors")
-        : t("summary.description");
+        : nothingNew
+          ? t("summary.descriptionNothingNew")
+          : t("summary.description");
 
   return (
     <Card>
@@ -157,6 +166,27 @@ export function SummaryStep({
       </CardHeader>
 
       <CardContent className="space-y-4">
+        {report.alreadyDone > 0 && (
+          <p
+            role="status"
+            className="rounded-[var(--radius-control)] border border-[var(--warning)]/30 bg-[var(--warning-soft)] px-3 py-2 text-xs text-[var(--warning)]"
+          >
+            {t("summary.alreadyDone", { count: report.alreadyDone })}
+          </p>
+        )}
+        {runMessages.length > 0 && (
+          <ul
+            role="alert"
+            className="max-h-24 overflow-auto rounded-[var(--radius-control)] border border-[var(--destructive)]/30 bg-[var(--destructive-soft)] px-3 py-2 text-xs text-[var(--destructive)]"
+          >
+            {runMessages.map((message) => (
+              <li key={message} dir="auto" className="whitespace-pre-wrap break-words">
+                {message}
+              </li>
+            ))}
+          </ul>
+        )}
+
         {/* KPI Cards */}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 px-3 py-2 text-center">
@@ -180,7 +210,7 @@ export function SummaryStep({
               {t("summary.stats.duplicates")}
             </div>
             <div className="font-mono-geist text-lg font-semibold tabular-nums text-[var(--warning)]">
-              {nf.format(report.duplicates)}
+              {report.dryRun ? "—" : nf.format(report.duplicates)}
             </div>
           </div>
 
@@ -310,14 +340,18 @@ export function SummaryStep({
                     const row = filtered[rowIndex];
                     if (!row) return null;
                     const cls = classifyOutcome(row);
-                    const badgeVariant =
-                      cls === "error"
+                    // A file can be organized and still fail at writing its metadata.
+                    const partial = cls === "error" && row.destinationPath != null;
+                    const badgeVariant = partial
+                      ? "warning"
+                      : cls === "error"
                         ? "destructive"
                         : cls === "duplicate"
                           ? "warning"
                           : "success";
-                    const statusLabel =
-                      cls === "error"
+                    const statusLabel = partial
+                      ? t("summary.status.partial")
+                      : cls === "error"
                         ? t("summary.status.error")
                         : cls === "duplicate"
                           ? t("summary.status.duplicate")
@@ -333,6 +367,8 @@ export function SummaryStep({
                     return (
                       <tr
                         key={`${row.sourceFolder}/${row.fileName}-${rowIndex}`}
+                        data-index={rowIndex}
+                        ref={useVirtual ? virtualizer.measureElement : undefined}
                         className="results-row hover:bg-[var(--surface-hover)]/70 transition-colors"
                       >
                         <td
@@ -353,16 +389,16 @@ export function SummaryStep({
                         >
                           <span
                             dir="ltr"
-                            title={row.error ?? row.destinationPath ?? "—"}
-                            className={cn(
-                              "bidi-path font-mono-geist block truncate",
-                              row.error
-                                ? "text-[var(--destructive)]"
-                                : "text-[var(--muted-foreground)]",
-                            )}
+                            title={row.destinationPath ?? "—"}
+                            className="bidi-path font-mono-geist block truncate text-[var(--muted-foreground)]"
                           >
-                            {row.error ?? row.destinationPath ?? "—"}
+                            {row.destinationPath ?? (row.error ? "" : "—")}
                           </span>
+                          {row.error && (
+                            <span dir="auto" className="block break-words text-[var(--destructive)]">
+                              {row.error}
+                            </span>
+                          )}
                         </td>
                         <td
                           data-label={t("summary.columns.dateSource")}
@@ -401,12 +437,14 @@ export function SummaryStep({
           >
             {exportNotice.kind === "ok"
               ? t("summary.exportSuccess")
-              : t("summary.exportError", { message: exportNotice.message })}
+              : t(exportNotice.action === "open" ? "summary.openError" : "summary.exportError", {
+                  message: exportNotice.message,
+                })}
           </p>
         )}
 
         <div className="flex flex-wrap items-center gap-2">
-          {!report.dryRun && outputDir && (
+          {!report.dryRun && (
             <Button size="sm" onClick={onOpenFolder}>
               <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
               {t("summary.openFolder")}

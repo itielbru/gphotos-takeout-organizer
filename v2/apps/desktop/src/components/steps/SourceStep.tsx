@@ -166,12 +166,16 @@ export function SourceStep({
                           className="h-3.5 w-3.5 shrink-0 text-[var(--muted-foreground)]"
                           aria-hidden="true"
                         />
+                        {/* The folder part gives way first, so the file name stays readable */}
                         <span
                           dir="ltr"
                           title={zip.path}
-                          className="bidi-path font-mono-geist truncate text-[var(--foreground)]"
+                          className="bidi-path font-mono-geist flex min-w-0 text-[var(--foreground)]"
                         >
-                          {zip.path}
+                          {zip.path.length > base.length && (
+                            <span className="min-w-0 truncate">{zip.path.slice(0, -base.length)}</span>
+                          )}
+                          <span className="max-w-full shrink-0 truncate">{base}</span>
                         </span>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
@@ -233,7 +237,8 @@ export function SourceStep({
             </Button>
           </div>
 
-        {validationError && (
+        {validationError &&
+          (validationError === "validationNoZips" ? zips.length === 0 : !outputDir.trim()) && (
           <p
             role="alert"
             className="rounded-[var(--radius-control)] border border-[var(--destructive)]/30 bg-[var(--destructive-soft)] px-3 py-2 text-xs text-[var(--destructive)]"

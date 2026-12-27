@@ -274,6 +274,8 @@ pub struct FileOutcome {
 pub struct ProcessingReport {
     pub total_media: usize,
     pub skipped_non_media: usize,
+    /// Files a previous run into the same destination already finished.
+    pub already_done: usize,
     pub matched: usize,
     pub unmatched: usize,
     pub duplicates: usize,

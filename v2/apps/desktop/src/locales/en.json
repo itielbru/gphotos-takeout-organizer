@@ -35,7 +35,7 @@
     "dropActive": "Release to add files",
     "dropSubtitle": "Folders are scanned automatically to find every Takeout ZIP inside.",
     "chooseZips": "Choose ZIP files",
-    "chooseFolder": "Choose folder",
+    "chooseFolder": "Add folder",
     "selectedHeading": "Selected archives ({{count}})",
     "clearAll": "Clear all",
     "removeFile": "Remove {{name}}",
@@ -135,7 +135,8 @@
     "cancel": "Cancel run",
     "cancelling": "Cancelling safely...",
     "errorTitle": "Could not complete processing",
-    "backToOptions": "Back to options"
+    "backToOptions": "Back to options",
+    "errorsCount_one": "1 error"
   },
   "summary": {
     "title": "Organization complete",
@@ -143,9 +144,9 @@
     "titleCancelled": "Run cancelled",
     "titleWithErrors": "Finished, with some errors",
     "description": "Your library is ready in the destination folder.",
-    "descriptionDryRun": "No files were written. Review the planned results below.",
+    "descriptionDryRun": "Nothing was written. Duplicates and camera dates are only checked in a real run.",
     "descriptionCancelled": "Stopped safely. Any files already processed are listed below.",
-    "descriptionWithErrors": "Some files were not organized. Use the Errors filter below to see which.",
+    "descriptionWithErrors": "Some files had errors. Use the “Errors” filter below to see them.",
     "openFolder": "Open folder",
     "exportCsv": "Export CSV",
     "exportJson": "Export JSON",
@@ -168,7 +169,8 @@
       "Json": "Google JSON",
       "Exif": "Embedded EXIF",
       "Filename": "Filename",
-      "Modified": "Archive modified"
+      "AlbumFolder": "Album folder name",
+      "FileModified": "Archive modified date"
     },
     "filters": {
       "all": "All ({{count}})",
@@ -187,8 +189,14 @@
       "organized": "Organized",
       "planned": "Planned",
       "duplicate": "Duplicate",
-      "error": "Error"
+      "error": "Error",
+      "partial": "Metadata failed"
     },
-    "emptyResults": "No files match your current search or filter."
+    "emptyResults": "No files match your current search or filter.",
+    "titleNothingNew": "Nothing new to organize",
+    "descriptionNothingNew": "Every file was already organized into this folder by an earlier run.",
+    "alreadyDone_one": "1 file was skipped: an earlier run already organized it into this folder. To organize it again, choose an empty folder.",
+    "alreadyDone_other": "{{count}} files were skipped: an earlier run already organized them into this folder. To organize them again, choose an empty folder.",
+    "openError": "Could not open the folder: {{message}}"
   }
 }
