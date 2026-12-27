@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
-import { Globe, Images, Monitor, Moon, Sun } from "lucide-react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Images } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { directionFor, type SupportedLocale } from "./i18n";
+import { cn } from "./lib/utils";
+import { SettingsMenu } from "./components/SettingsMenu";
+import { WindowControls } from "./components/WindowControls";
 import { Stepper } from "./components/Stepper";
 import { Badge } from "./components/ui/badge";
 import { OptionsStep } from "./components/steps/OptionsStep";
@@ -18,6 +21,7 @@ import {
   pickOutputDirectory,
   pickZipFiles,
   runProcessing,
+  desktopPlatform,
   runningInDesktop,
   subscribeNativeDragDrop,
 } from "./lib/bridge";
@@ -82,13 +86,14 @@ export function App() {
   const [progress, setProgress] = useState<ProcessingProgressEvent | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
   const [report, setReport] = useState<ProcessingReport | null>(null);
-  const [exportNotice, setExportNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(
+  const [exportNotice, setExportNotice] = useState<{ kind: "ok" } | { kind: "error"; message: string } | null>(
     null,
   );
 
   const locale: SupportedLocale = i18n.language.startsWith("he") ? "he" : "en";
   const dir = directionFor(locale);
   const inDesktop = useMemo(() => runningInDesktop(), []);
+  const platform = useMemo(() => desktopPlatform(), []);
 
   // Load initial app info from Tauri / preview
   useEffect(() => {
@@ -106,8 +111,12 @@ export function App() {
     };
   }, [initialPrefs.cpuParallelism]);
 
-  // Restore persisted locale once if stored
+  // Restore persisted locale once if stored. `i18n` gets a new identity on every
+  // language change, so without the guard this would undo the user's choice.
+  const localeRestored = useRef(false);
   useEffect(() => {
+    if (localeRestored.current) return;
+    localeRestored.current = true;
     if (initialPrefs.locale && initialPrefs.locale !== i18n.language) {
       void i18n.changeLanguage(initialPrefs.locale);
     }
@@ -119,6 +128,17 @@ export function App() {
     document.documentElement.dir = dir;
     document.title = `${t(`steps.${step}`)} | ${t("app.title")}`;
   }, [locale, dir, step, t]);
+
+  // A new step starts at the top, with focus on its content (not on the first load)
+  const mainRef = useRef<HTMLElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const shownStep = useRef(step);
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    mainRef.current?.focus({ preventScroll: true });
+  }, [step]);
 
   // Sync theme with <meta name="color-scheme">, dataset, and cross-tab storage events
   useEffect(() => {
@@ -267,18 +287,18 @@ export function App() {
         format === "csv" ? t("summary.exportCsv") : t("summary.exportJson"),
       );
       if (saved) {
-        setExportNotice({ kind: "ok", text: t("summary.exportSuccess") });
+        setExportNotice({ kind: "ok" });
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      setExportNotice({ kind: "error", text: t("summary.exportError", { message: msg }) });
+      setExportNotice({ kind: "error", message: msg });
     }
   };
 
-  const ThemeIcon = theme === "light" ? Sun : theme === "dark" ? Moon : Monitor;
-
   return (
-    <div dir={dir} className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
+    <div
+      dir={dir}
+      className="flex h-dvh flex-col overflow-hidden bg-[var(--background)] text-[var(--foreground)]">
       <a
         href="#main-content"
         className="visually-hidden fixed top-3 start-3 z-50 rounded-[var(--radius-control)] bg-[var(--primary)] px-3 py-2 text-xs font-medium text-[var(--primary-foreground)]"
@@ -286,157 +306,168 @@ export function App() {
         {t("app.skipToContent")}
       </a>
 
-      <div className="mx-auto flex max-w-4xl flex-col gap-5 px-4 py-5 sm:px-6 sm:py-7">
-        {/* Minimal Vercel Header */}
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] [box-shadow:var(--shadow-card)]">
-              <Images className="h-4 w-4 text-[var(--foreground)]" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg sm:text-xl font-semibold tracking-[-0.025em] leading-tight">
-                  {t("app.title")}
-                </h1>
-                {!inDesktop && <Badge variant="secondary">{t("app.previewBadge")}</Badge>}
-              </div>
-              <p className="mt-0.5 text-xs sm:text-sm text-[var(--muted-foreground)]">
-                {t("app.subtitle")}
-              </p>
-            </div>
-          </div>
+      {/* One slim bar: name, steps, preferences. The steps drop to their own row when narrow. */}
+      {/* Doubles as the window title bar in the desktop app */}
+      <header
+        data-tauri-drag-region
+        className="relative z-30 h-12 shrink-0 select-none bg-[var(--card)]"
+      >
+        {/* Centred on the window; below 600px it sits between the buttons */}
+        <div
+          className={cn(
+            "pointer-events-none absolute inset-y-0 flex items-center justify-center gap-2 min-[600px]:inset-x-0",
+            platform === "macos" ? "left-[128px] right-2" : "left-[52px]",
+            platform === "windows" ? "right-[140px]" : "right-2",
+          )}
+        >
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-[var(--primary)] text-[var(--primary-foreground)] max-[599px]:hidden">
+            <Images className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <h1
+            data-tauri-drag-region
+            className="truncate text-sm font-semibold tracking-[-0.02em] leading-tight"
+          >
+            {t("app.title")}
+          </h1>
+          {!inDesktop && <Badge variant="secondary">{t("app.previewBadge")}</Badge>}
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1.5">
-              <Globe className="h-4 w-4 text-[var(--muted-foreground)]" aria-hidden="true" />
-              <label htmlFor={langSelectId} className="visually-hidden">
-                {t("controls.language")}
-              </label>
+        <div
+          className={cn(
+            "absolute inset-y-0 flex items-center",
+            platform === "macos" ? "left-[84px]" : "left-2",
+          )}
+        >
+          <SettingsMenu label={t("controls.settings")}>
+            <label htmlFor={langSelectId} className="block text-xs font-medium">
+              {t("controls.language")}
               <select
                 id={langSelectId}
-                aria-label={t("controls.language")}
                 value={locale}
                 onChange={(e) => void i18n.changeLanguage(e.target.value as SupportedLocale)}
-                className="min-h-9 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs sm:text-sm text-[var(--foreground)]"
+                className="mt-1 min-h-9 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-sm text-[var(--foreground)]"
               >
                 <option value="en">English</option>
                 <option value="he">עברית</option>
               </select>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <ThemeIcon className="h-4 w-4 text-[var(--muted-foreground)]" aria-hidden="true" />
-              <label htmlFor={themeSelectId} className="visually-hidden">
-                {t("controls.theme")}
-              </label>
+            </label>
+            <label htmlFor={themeSelectId} className="block text-xs font-medium">
+              {t("controls.theme")}
               <select
                 id={themeSelectId}
-                aria-label={t("controls.theme")}
                 value={theme}
                 onChange={(e) => setTheme(e.target.value as ThemeMode)}
-                className="min-h-9 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs sm:text-sm text-[var(--foreground)]"
+                className="mt-1 min-h-9 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-sm text-[var(--foreground)]"
               >
                 <option value="system">{t("controls.themeSystem")}</option>
                 <option value="light">{t("controls.themeLight")}</option>
                 <option value="dark">{t("controls.themeDark")}</option>
               </select>
-            </div>
-          </div>
-        </header>
+            </label>
+          </SettingsMenu>
+        </div>
 
-        {/* Responsive 4-step wizard bar */}
+        {platform === "windows" && <WindowControls />}
+      </header>
+
+      <div className="shrink-0 border-b border-[var(--border)] bg-[var(--card)] px-4 pb-3 pt-2">
         <Stepper
           currentStep={step}
           maxReachedIndex={maxReachedIndex}
           isRunning={isRunning}
           onSelectStep={(next) => setStep(next)}
         />
+      </div>
 
-        {/* Active Step */}
-        <main id="main-content" tabIndex={-1} className="outline-none">
-          {step === "source" && (
-            <SourceStep
-              zips={zips}
-              outputDir={outputDir}
-              isDragActive={isDragActive}
-              ignoredCount={ignoredCount}
-              locale={locale}
-              onChooseZips={() => void handleChooseZips()}
-              onChooseFolder={() => void handleChooseFolder()}
-              onRemoveZip={(path) => setZips((prev) => prev.filter((z) => z.path !== path))}
-              onClearZips={() => {
-                setZips([]);
-                setIgnoredCount(0);
-              }}
-              onOutputDirChange={setOutputDir}
-              onChooseOutputDir={() => void handleChooseOutputDir()}
-              onBrowserDropFiles={(paths) => void mergeExpandedPaths(paths)}
-              onContinue={() => {
-                setStep("options");
-                setMaxReachedIndex((prev) => Math.max(prev, 1));
-              }}
-            />
-          )}
+      {/* Only this area scrolls; the title bar and the step bar stay put */}
+      <div ref={scrollRef} className="step-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+        <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col px-4 sm:px-6">
+          {/* Active Step */}
+          <main ref={mainRef} id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+            {step === "source" && (
+              <SourceStep
+                zips={zips}
+                outputDir={outputDir}
+                isDragActive={isDragActive}
+                ignoredCount={ignoredCount}
+                locale={locale}
+                onChooseZips={() => void handleChooseZips()}
+                onChooseFolder={() => void handleChooseFolder()}
+                onRemoveZip={(path) => setZips((prev) => prev.filter((z) => z.path !== path))}
+                onClearZips={() => {
+                  setZips([]);
+                  setIgnoredCount(0);
+                }}
+                onOutputDirChange={setOutputDir}
+                onChooseOutputDir={() => void handleChooseOutputDir()}
+                onBrowserDropFiles={(paths) => void mergeExpandedPaths(paths)}
+                onContinue={() => {
+                  setStep("options");
+                  setMaxReachedIndex((prev) => Math.max(prev, 1));
+                }}
+              />
+            )}
 
-          {step === "options" && (
-            <OptionsStep
-              outputStructure={outputStructure}
-              duplicateHandling={duplicateHandling}
-              albumStrategy={albumStrategy}
-              dryRun={dryRun}
-              writeMetadata={writeMetadata}
-              useExifFallback={useExifFallback}
-              cpuParallelism={cpuParallelism}
-              exiftoolParallelism={exiftoolParallelism}
-              fallbackTimeZone={fallbackTimeZone}
-              metadataEngineReady={appInfo?.metadataEngineReady ?? true}
-              onOutputStructureChange={setOutputStructure}
-              onDuplicateHandlingChange={setDuplicateHandling}
-              onAlbumStrategyChange={setAlbumStrategy}
-              onDryRunChange={setDryRun}
-              onWriteMetadataChange={setWriteMetadata}
-              onUseExifFallbackChange={setUseExifFallback}
-              onCpuParallelismChange={setCpuParallelism}
-              onExiftoolParallelismChange={setExiftoolParallelism}
-              onFallbackTimeZoneChange={setFallbackTimeZone}
-              onBack={() => setStep("source")}
-              onStart={() => void handleStart()}
-            />
-          )}
+            {step === "options" && (
+              <OptionsStep
+                outputStructure={outputStructure}
+                duplicateHandling={duplicateHandling}
+                albumStrategy={albumStrategy}
+                dryRun={dryRun}
+                writeMetadata={writeMetadata}
+                useExifFallback={useExifFallback}
+                cpuParallelism={cpuParallelism}
+                exiftoolParallelism={exiftoolParallelism}
+                fallbackTimeZone={fallbackTimeZone}
+                metadataEngineReady={appInfo?.metadataEngineReady ?? true}
+                onOutputStructureChange={setOutputStructure}
+                onDuplicateHandlingChange={setDuplicateHandling}
+                onAlbumStrategyChange={setAlbumStrategy}
+                onDryRunChange={setDryRun}
+                onWriteMetadataChange={setWriteMetadata}
+                onUseExifFallbackChange={setUseExifFallback}
+                onCpuParallelismChange={setCpuParallelism}
+                onExiftoolParallelismChange={setExiftoolParallelism}
+                onFallbackTimeZoneChange={setFallbackTimeZone}
+                onBack={() => setStep("source")}
+                onStart={() => void handleStart()}
+              />
+            )}
 
-          {step === "run" && (
-            <RunStep
-              progress={progress}
-              dryRun={dryRun}
-              cancelling={cancelling}
-              errorMessage={runError}
-              locale={locale}
-              onCancel={() => void handleCancel()}
-              onBackToOptions={() => {
-                setRunError(null);
-                setStep("options");
-              }}
-            />
-          )}
+            {step === "run" && (
+              <RunStep
+                progress={progress}
+                dryRun={dryRun}
+                cancelling={cancelling}
+                errorMessage={runError}
+                locale={locale}
+                onCancel={() => void handleCancel()}
+                onBackToOptions={() => {
+                  setRunError(null);
+                  setStep("options");
+                }}
+              />
+            )}
 
-          {step === "summary" && report && (
-            <SummaryStep
-              report={report}
-              outputDir={outputDir}
-              locale={locale}
-              exportNotice={exportNotice}
-              onOpenFolder={() => void openOutputDirectory(outputDir)}
-              onExport={(format) => void handleExport(format)}
-              onNewRun={() => {
-                setReport(null);
-                setProgress(null);
-                setExportNotice(null);
-                setStep("source");
-                setMaxReachedIndex(0);
-              }}
-            />
-          )}
-        </main>
+            {step === "summary" && report && (
+              <SummaryStep
+                report={report}
+                outputDir={outputDir}
+                locale={locale}
+                exportNotice={exportNotice}
+                onOpenFolder={() => void openOutputDirectory(outputDir)}
+                onExport={(format) => void handleExport(format)}
+                onNewRun={() => {
+                  setReport(null);
+                  setProgress(null);
+                  setExportNotice(null);
+                  setStep("source");
+                  setMaxReachedIndex(0);
+                }}
+              />
+            )}
+          </main>
+        </div>
       </div>
     </div>
   );

@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/* One step larger than Tailwind's defaults: Hebrew was hard to read at 12-14px */
+@theme {
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.45;
+}
+
 /*
  * Vercel Geist × shadcn/ui Design Tokens (see v2/DESIGN.md)
  * Uses color-scheme: light dark + light-dark() with prefers-color-scheme fallback.
@@ -8,15 +16,15 @@
   color-scheme: light dark;
 
   /* Raw light palette */
-  --bg-light: #fafafa;
+  --bg-light: #ffffff;
   --card-light: #ffffff;
   --subtle-light: #f4f4f5;
   --hover-light: #f0f0f2;
-  --border-light: #eaeaea;
-  --border-strong-light: #d4d4d8;
+  --border-light: #e0e0e3;
+  --border-strong-light: #c4c4c9;
   --fg-light: #0a0a0a;
-  --muted-light: #666666;
-  --primary-light: #0a0a0a;
+  --muted-light: #4d4d52;
+  --primary-light: #0a5bd3;
   --primary-fg-light: #ffffff;
   --secondary-light: #ffffff;
   --secondary-fg-light: #0a0a0a;
@@ -27,19 +35,19 @@
   --warning-soft-light: rgba(161, 92, 7, 0.1);
   --destructive-light: #cb2431;
   --destructive-soft-light: rgba(203, 36, 49, 0.1);
-  --shadow-light: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-light: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 20px -8px rgba(0, 0, 0, 0.12);
 
   /* Raw dark palette (Vercel Obsidian) */
-  --bg-dark: #000000;
+  --bg-dark: #0a0a0a;
   --card-dark: #0a0a0a;
   --subtle-dark: #111111;
   --hover-dark: #1a1a1a;
   --border-dark: #262626;
   --border-strong-dark: #3a3a3a;
   --fg-dark: #ededed;
-  --muted-dark: #a1a1a1;
-  --primary-dark: #ededed;
-  --primary-fg-dark: #0a0a0a;
+  --muted-dark: #b8b8bd;
+  --primary-dark: #5aa2ff;
+  --primary-fg-dark: #04101f;
   --secondary-dark: #141414;
   --secondary-fg-dark: #ededed;
   --ring-dark: #3291ff;
@@ -175,7 +183,24 @@
 }
 
 html {
+  /* The window itself never scrolls or bounces; the step area does */
+  overflow: hidden;
+  overscroll-behavior: none;
   accent-color: var(--primary);
+}
+
+.step-scroll {
+  overscroll-behavior: contain;
+  /* Keep focused fields clear of the sticky step footer */
+  scroll-padding-block-end: 5rem;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--focus-ring) 30%, transparent);
+}
+
+* {
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 body {
@@ -183,14 +208,13 @@ body {
   background-color: var(--background);
   color: var(--foreground);
   font-family:
-    "Geist", "Inter", "Rubik", "Heebo", "Noto Sans Hebrew", system-ui, -apple-system, sans-serif;
-  font-size: 0.875rem;
+    "Geist Variable", "Noto Sans Hebrew Variable", system-ui, -apple-system, sans-serif;
+  font-size: 0.9375rem;
   line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
 }
 
 .font-mono-geist {
-  font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: "Geist Mono Variable", "Noto Sans Hebrew Variable", ui-monospace, Consolas, monospace;
 }
 
 /* Isolate mixed-direction filesystem paths & filenames inside Hebrew RTL */
@@ -202,6 +226,91 @@ body {
 
 [dir="rtl"] .bidi-path:not(input) {
   text-align: right;
+}
+
+/* Dropdowns: a drawn chevron next to the value instead of the platform arrow */
+select {
+  appearance: none;
+  cursor: pointer;
+  padding-inline-end: 2.25rem !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23808086' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+}
+
+[dir="rtl"] select {
+  background-position: left 0.75rem center;
+}
+
+select:hover {
+  border-color: var(--border-strong);
+}
+
+/* Where the webview can style the open list too (WebView2), match the app */
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+
+  select {
+    align-items: center;
+    justify-content: space-between;
+    padding-inline-end: 0.75rem !important;
+    background-image: none;
+  }
+
+  select::picker-icon {
+    display: block;
+    content: "";
+    inline-size: 1rem;
+    block-size: 1rem;
+    background: var(--muted-foreground);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: rotate 150ms ease;
+  }
+
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  select::picker(select) {
+    min-inline-size: anchor-size(width);
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-card);
+    background: var(--card);
+    color: var(--foreground);
+    box-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.28);
+  }
+
+  option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-block-size: 2.25rem;
+    padding: 0 0.625rem;
+    border-radius: 6px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  option:hover,
+  option:focus-visible {
+    background: var(--surface-hover);
+  }
+
+  option:checked {
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
+    font-weight: 600;
+  }
+
+  option::checkmark {
+    order: 1;
+    color: var(--primary);
+  }
 }
 
 /* Keyboard focus ring with guaranteed contrast */

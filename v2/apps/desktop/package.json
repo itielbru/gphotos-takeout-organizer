@@ -11,6 +11,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@fontsource-variable/noto-sans-hebrew": "^5.3.1",
     "@radix-ui/react-slot": "^1.5.3",
     "@radix-ui/react-switch": "^1.4.4",
     "@tanstack/react-virtual": "^3.15.0",

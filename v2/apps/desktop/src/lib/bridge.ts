@@ -28,6 +28,14 @@ export function runningInDesktop(): boolean {
   }
 }
 
+/** Which window chrome the app has to draw around itself, if any. */
+export function desktopPlatform(): "windows" | "macos" | null {
+  if (!runningInDesktop()) return null;
+  if (navigator.userAgent.includes("Windows")) return "windows";
+  if (navigator.userAgent.includes("Mac")) return "macos";
+  return null;
+}
+
 export async function fetchAppInfo(): Promise<AppInfo> {
   if (runningInDesktop()) {
     return invoke<AppInfo>("app_info");

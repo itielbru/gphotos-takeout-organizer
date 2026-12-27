@@ -1,9 +1,10 @@
 import { useId } from "react";
-import { Check, ChevronDown, Play } from "lucide-react";
+import { ChevronDown, Play } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { AlbumStrategy, DuplicateHandling, OutputStructure } from "../../lib/types";
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
+import { CONTENT_COLUMN, ROW, ROW_LABEL } from "../ui/layout";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../ui/card";
 import { Switch } from "../ui/switch";
 
@@ -35,74 +36,63 @@ export interface OptionsStepProps {
   onStart: () => void;
 }
 
-interface RadioCardGroupProps<T extends string> {
+interface ChoiceRowProps<T extends string> {
   label: string;
   values: readonly T[];
   selected: T;
-  columnsClass?: string;
   getTitle: (v: T) => string;
   getDescription: (v: T) => string;
   onChange: (v: T) => void;
 }
 
-function RadioCardGroup<T extends string>({
+/** Segmented choice built on native radios; only the selected option is explained. */
+function ChoiceRow<T extends string>({
   label,
   values,
   selected,
-  columnsClass = "sm:grid-cols-3",
   getTitle,
   getDescription,
   onChange,
-}: RadioCardGroupProps<T>) {
-  const groupId = useId();
+}: ChoiceRowProps<T>) {
+  const name = useId();
+  const hintId = `${name}-hint`;
   return (
-    <div className="space-y-2">
-      <h3 id={groupId} className="text-xs font-medium text-[var(--muted-foreground)]">
+    <div className={ROW}>
+      <h3 id={name} className={ROW_LABEL}>
         {label}
       </h3>
-      <div
-        role="radiogroup"
-        aria-labelledby={groupId}
-        className={cn("grid grid-cols-1 gap-2.5", columnsClass)}
-      >
-        {values.map((val) => {
-          const isSelected = val === selected;
-          return (
-            <button
+      <div className="min-w-0">
+        <div
+          role="radiogroup"
+          aria-labelledby={name}
+          aria-describedby={hintId}
+          className="flex flex-wrap gap-1 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-subtle)] p-1"
+        >
+          {values.map((val) => (
+            <label
               key={val}
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              onClick={() => onChange(val)}
               className={cn(
-                "flex flex-col justify-between gap-1 rounded-[var(--radius-control)] border p-3.5 text-start transition-colors cursor-pointer",
-                isSelected
-                  ? "border-[var(--primary)] bg-[var(--surface-subtle)] [box-shadow:0_0_0_1px_var(--primary)]"
-                  : "border-[var(--border)] bg-[var(--card)] hover:bg-[var(--surface-hover)] hover:border-[var(--border-strong)]",
+                "relative flex min-h-9 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-[var(--radius-control)] px-3 text-center text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--focus-ring)]",
+                val === selected
+                  ? "bg-[var(--primary)] text-[var(--primary-foreground)] [box-shadow:0_1px_3px_rgba(0,0,0,0.2)]"
+                  : "text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)]",
               )}
             >
-              <div className="flex w-full items-center justify-between gap-2">
-                <span className="text-sm font-medium text-[var(--foreground)]">
-                  {getTitle(val)}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border",
-                    isSelected
-                      ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
-                      : "border-[var(--border-strong)]",
-                  )}
-                >
-                  {isSelected && <Check className="h-2.5 w-2.5" />}
-                </span>
-              </div>
-              <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">
-                {getDescription(val)}
-              </p>
-            </button>
-          );
-        })}
+              <input
+                type="radio"
+                name={name}
+                value={val}
+                checked={val === selected}
+                onChange={() => onChange(val)}
+                className="absolute inset-0 cursor-pointer opacity-0"
+              />
+              {getTitle(val)}
+            </label>
+          ))}
+        </div>
+        <p id={hintId} className="mt-1 text-xs text-[var(--muted-foreground)]">
+          {getDescription(selected)}
+        </p>
       </div>
     </div>
   );
@@ -147,8 +137,8 @@ export function OptionsStep({
         <CardDescription>{t("options.description")}</CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-6">
-        <RadioCardGroup
+      <CardContent className="divide-y divide-[var(--border)]">
+        <ChoiceRow
           label={t("options.structureLabel")}
           values={STRUCTURES}
           selected={outputStructure}
@@ -157,50 +147,48 @@ export function OptionsStep({
           onChange={onOutputStructureChange}
         />
 
-        <RadioCardGroup
+        <ChoiceRow
           label={t("options.duplicatesLabel")}
           values={DUPLICATES}
           selected={duplicateHandling}
-          columnsClass="sm:grid-cols-2"
           getTitle={(v) => t(`options.duplicates.${v}.title`)}
           getDescription={(v) => t(`options.duplicates.${v}.description`)}
           onChange={onDuplicateHandlingChange}
         />
 
         {outputStructure !== "Albums" && (
-          <RadioCardGroup
+          <ChoiceRow
             label={t("options.albumsLabel")}
             values={ALBUMS}
             selected={albumStrategy}
-            columnsClass="sm:grid-cols-2"
-            getTitle={(v) => t(`options.albums.${v}.title`)}
+              getTitle={(v) => t(`options.albums.${v}.title`)}
             getDescription={(v) => t(`options.albums.${v}.description`)}
             onChange={onAlbumStrategyChange}
           />
         )}
 
         {/* Dry run switch */}
-        <div className="flex items-center justify-between gap-4 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/50 px-4 py-3">
-          <label htmlFor={dryRunId} className="cursor-pointer space-y-0.5">
-            <span className="block text-sm font-medium text-[var(--foreground)]">
-              {t("options.dryRunLabel")}
-            </span>
-            <span className="block text-xs text-[var(--muted-foreground)]">
+        <div className={ROW}>
+          <label htmlFor={dryRunId} className={cn(ROW_LABEL, "cursor-pointer")}>
+            {t("options.dryRunLabel")}
+          </label>
+          <div className="flex items-center justify-between gap-4 sm:pt-2">
+            <span className="text-xs text-[var(--muted-foreground)]">
               {t("options.dryRunDescription")}
             </span>
-          </label>
-          <Switch id={dryRunId} checked={dryRun} onCheckedChange={onDryRunChange} />
+            <Switch id={dryRunId} checked={dryRun} onCheckedChange={onDryRunChange} />
+          </div>
         </div>
 
         {/* Collapsible Advanced Options (ROADMAP 3.3, native <details>/<summary>) */}
-        <details className="disclosure-panel overflow-hidden rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card)]">
-          <summary className="flex items-center gap-2.5 px-4 py-3 hover:bg-[var(--surface-hover)] transition-colors">
+        <details className="disclosure-panel overflow-hidden">
+          <summary className="group flex items-center gap-2.5 py-2.5">
             <ChevronDown
               className="disclosure-chevron h-4 w-4 shrink-0 text-[var(--muted-foreground)]"
               aria-hidden="true"
             />
             <span className="flex flex-col">
-              <span className="text-sm font-medium text-[var(--foreground)]">
+              <span className="text-sm font-medium text-[var(--foreground)] group-hover:text-[var(--primary)]">
                 {t("options.advancedTitle")}
               </span>
               <span className="text-xs text-[var(--muted-foreground)]">
@@ -209,7 +197,7 @@ export function OptionsStep({
             </span>
           </summary>
 
-          <div className="space-y-4 border-t border-[var(--border)] bg-[var(--surface-subtle)]/40 p-4">
+          <div className={cn("space-y-4 border-t border-[var(--border)] py-4", CONTENT_COLUMN)}>
             <div className="flex items-center justify-between gap-4">
               <label htmlFor={writeMetaId} className="cursor-pointer space-y-0.5">
                 <span className="block text-xs sm:text-sm font-medium text-[var(--foreground)]">
@@ -320,7 +308,7 @@ export function OptionsStep({
           {t("options.back")}
         </Button>
         <Button onClick={onStart}>
-          <Play className="h-3.5 w-3.5" aria-hidden="true" />
+          <Play className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
           {dryRun ? t("options.startDryRun") : t("options.start")}
         </Button>
       </CardFooter>

@@ -1,11 +1,17 @@
 {
+  "window": {
+    "minimize": "מזעור",
+    "maximize": "הגדלה",
+    "restore": "שחזור",
+    "close": "סגירה"
+  },
   "app": {
     "title": "מארגן Google Photos Takeout",
-    "subtitle": "ארגון נקי של תמונות וסרטונים מ-Google Photos עם תאריכים, מיקומים ואלבומים מדויקים.",
     "skipToContent": "דלג לתוכן הראשי",
     "previewBadge": "תצוגת דפדפן"
   },
   "controls": {
+    "settings": "הגדרות",
     "language": "שפה",
     "theme": "ערכת נושא",
     "themeSystem": "אוטומטי",
@@ -22,6 +28,7 @@
     "summary": "סיכום"
   },
   "source": {
+    "filesLabel": "קובצי ייצוא",
     "title": "בחירת קובצי הייצוא (Takeout)",
     "description": "גרור לכאן קובץ ZIP אחד או יותר מ-Google Takeout — או תיקייה שלמה שמכילה אותם — ובחר לאן לשמור את הספרייה המסודרת.",
     "dropTitle": "גרור קובצי ZIP או תיקיות לכאן",
@@ -90,7 +97,7 @@
         "description": "סידור לפי תאריך בלבד"
       }
     },
-    "dryRunLabel": "הרצת ניסיון בלבד (Dry Run)",
+    "dryRunLabel": "ניסיון בלבד",
     "dryRunDescription": "סורק הכול ומפיק דוח מלא בלי להעתיק או לשנות קבצים בפועל.",
     "advancedTitle": "אפשרויות מתקדמות",
     "advancedHint": "הטמעת נתונים, מקביליות ואזור זמן ברירת מחדל",
@@ -134,9 +141,11 @@
     "title": "הארגון הושלם בהצלחה",
     "titleDryRun": "סריקת הניסיון הושלמה",
     "titleCancelled": "ההרצה בוטלה",
+    "titleWithErrors": "הארגון הסתיים, אבל היו שגיאות",
     "description": "הספרייה שלך מוכנה ומסודרת בתיקיית היעד.",
     "descriptionDryRun": "לא נכתבו קבצים בפועל. אפשר לעבור על התוצאות המתוכננות למטה.",
     "descriptionCancelled": "התהליך נעצר בבטחה. הקבצים שכבר עובדו מופיעים למטה.",
+    "descriptionWithErrors": "חלק מהקבצים לא אורגנו. אפשר לראות אילו בעזרת הסינון ״שגיאות״ למטה.",
     "openFolder": "פתח תיקייה",
     "exportCsv": "ייצוא CSV",
     "exportJson": "ייצוא JSON",
