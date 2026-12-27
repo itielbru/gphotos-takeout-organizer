@@ -36,10 +36,12 @@ impl SpecialFolder {
 #[must_use]
 pub fn classify_special_folder(folder: &str) -> SpecialFolder {
     let name = last_segment(folder);
-    if name.eq_ignore_ascii_case("Archive") {
+    // Takeout names these folders in the account's language (English and Hebrew here).
+    if name.eq_ignore_ascii_case("Archive") || name == "ארכיון" {
         return SpecialFolder::Archive;
     }
-    if name.eq_ignore_ascii_case("Trash") || name.eq_ignore_ascii_case("Bin") {
+    if name.eq_ignore_ascii_case("Trash") || name.eq_ignore_ascii_case("Bin") || name == "אשפה"
+    {
         return SpecialFolder::Trash;
     }
     if name.to_ascii_lowercase().contains("locked") {
@@ -52,7 +54,14 @@ pub fn classify_special_folder(folder: &str) -> SpecialFolder {
 #[must_use]
 pub fn is_main_library_folder(folder: &str) -> bool {
     let name = last_segment(folder);
-    name.len() >= 12 && name[..12].eq_ignore_ascii_case("Photos from ")
+    // `get` rather than slicing: byte 12 can fall inside a non-ASCII letter.
+    let english = name
+        .get(..12)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("Photos from "));
+    let hebrew = name
+        .strip_prefix("תמונות משנת ")
+        .is_some_and(|year| year.len() == 4 && year.bytes().all(|b| b.is_ascii_digit()));
+    english || hebrew
 }
 
 /// Returns the final path segment of a folder path.
@@ -287,6 +296,30 @@ mod tests {
         assert_eq!(
             classify_special_folder("Takeout/Google Photos/Locked Folder"),
             SpecialFolder::LockedFolder
+        );
+    }
+
+    #[test]
+    fn non_ascii_album_names_are_not_library_folders_and_do_not_panic() {
+        // Byte 12 falls inside a Hebrew letter in this name.
+        assert!(!is_main_library_folder("Takeout/Google Photos/אלבום חדש"));
+    }
+
+    #[test]
+    fn recognizes_hebrew_takeout_folders() {
+        assert!(is_main_library_folder(
+            "Takeout/Google Photos/תמונות משנת 2023"
+        ));
+        assert!(!is_main_library_folder(
+            "Takeout/Google Photos/תמונות משנת הלימודים"
+        ));
+        assert_eq!(
+            classify_special_folder("Takeout/Google Photos/אשפה"),
+            SpecialFolder::Trash
+        );
+        assert_eq!(
+            classify_special_folder("Takeout/Google Photos/ארכיון"),
+            SpecialFolder::Archive
         );
     }
 }

@@ -89,8 +89,16 @@ pub fn build_args(file_path: &Path, meta: &ExifMetadata) -> Vec<String> {
     if is_video {
         args.push("-api".to_string());
         args.push("QuickTimeUTC=1".to_string());
-        if let Some(utc) = meta.date_taken_utc {
-            let v = utc.format("%Y:%m:%d %H:%M:%S");
+        // Under QuickTimeUTC a value without a zone is read as this computer's
+        // local time, so a UTC instant has to say that it is one.
+        let created = meta
+            .date_taken_utc
+            .map(|utc| utc.format("%Y:%m:%d %H:%M:%S+00:00").to_string())
+            .or_else(|| {
+                let local = meta.date_taken_local?;
+                Some(local.format("%Y:%m:%d %H:%M:%S").to_string())
+            });
+        if let Some(v) = created {
             args.push(format!("-QuickTime:CreateDate={v}"));
             args.push(format!("-QuickTime:ModifyDate={v}"));
         }
@@ -623,7 +631,7 @@ mod tests {
 
         let args = build_args(Path::new("/tmp/clip.mp4"), &meta);
         assert!(args.contains(&"QuickTimeUTC=1".to_string()));
-        assert!(args.contains(&"-QuickTime:CreateDate=2023:08:15 12:00:00".to_string()));
+        assert!(args.contains(&"-QuickTime:CreateDate=2023:08:15 12:00:00+00:00".to_string()));
         assert!(args.contains(&"-Keys:GPSCoordinates=+31.7683+035.2137/".to_string()));
         assert!(!args
             .iter()

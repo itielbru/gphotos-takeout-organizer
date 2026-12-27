@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use gphotos_core::exif_reader::try_read_exif_date;
+use gphotos_core::DuplicateHandling;
 use gphotos_core::{ProcessingOptions, ProcessingPipeline};
 use zip::write::SimpleFileOptions;
 use zip::ZipWriter;
@@ -166,5 +167,80 @@ fn writes_hebrew_filename_metadata_and_recovers_from_corrupt_file() {
     assert_eq!(entry["Description"], "שורה ראשונה\nשורה שנייה");
     assert_eq!(entry["Rating"], 5);
 
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// An MP4 with just enough structure for ExifTool to write its dates.
+fn minimal_mp4() -> Vec<u8> {
+    fn boxed(name: &[u8], body: &[u8]) -> Vec<u8> {
+        let mut out = u32::try_from(body.len() + 8)
+            .unwrap()
+            .to_be_bytes()
+            .to_vec();
+        out.extend_from_slice(name);
+        out.extend_from_slice(body);
+        out
+    }
+    let mut mvhd = vec![0_u8; 100];
+    mvhd[12..16].copy_from_slice(&1000_u32.to_be_bytes()); // time scale
+    mvhd[20..24].copy_from_slice(&0x0001_0000_u32.to_be_bytes()); // rate
+    mvhd[96..100].copy_from_slice(&2_u32.to_be_bytes()); // next track
+    let mut out = boxed(b"ftyp", b"isom\0\0\x02\0isommp42");
+    out.extend(boxed(b"moov", &boxed(b"mvhd", &mvhd)));
+    out
+}
+
+/// The stored QuickTime value is UTC whatever the computer's time zone is.
+/// Run with `TZ=Asia/Jerusalem` to exercise the conversion.
+#[test]
+fn video_create_date_is_stored_as_the_utc_capture_time() {
+    let Some(exiftool) = resolve_test_exiftool() else {
+        return;
+    };
+    let root = std::env::temp_dir().join(format!("gphotos-v2-video-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(&root).unwrap();
+    let zip_path = root.join("takeout-video.zip");
+    let sidecar = r#"{"photoTakenTime":{"timestamp":"1692100800"}}"#;
+    create_zip(
+        &zip_path,
+        &[
+            ("Photos from 2023/clip.mp4", &minimal_mp4()),
+            (
+                "Photos from 2023/clip.mp4.supplemental-metadata.json",
+                sidecar.as_bytes(),
+            ),
+            ("Photos from 2023/VID_20230815_150000.mp4", &minimal_mp4()),
+        ],
+    );
+    let out_dir = root.join("out");
+    let opts = ProcessingOptions {
+        input_zips: vec![zip_path.to_string_lossy().into_owned()],
+        output_directory: out_dir.to_string_lossy().into_owned(),
+        exiftool_path: Some(exiftool.clone()),
+        cpu_parallelism: 1,
+        exiftool_parallelism: 1,
+        fallback_time_zone: Some("Asia/Jerusalem".to_string()),
+        duplicate_handling: DuplicateHandling::KeepAll,
+        ..ProcessingOptions::default()
+    };
+    let report = ProcessingPipeline::run(&opts, None, None).expect("run");
+    assert_eq!(report.metadata_written, 2, "{:?}", report.error_messages);
+
+    let stored = |name: &str, extra: &[&str]| {
+        let output = Command::new(&exiftool)
+            .args(extra)
+            .args(["-s3", "-QuickTime:CreateDate"])
+            .arg(out_dir.join("ALL_PHOTOS/2023/2023-08").join(name))
+            .output()
+            .expect("read back");
+        String::from_utf8_lossy(&output.stdout).trim().to_string()
+    };
+    assert_eq!(stored("clip.mp4", &[]), "2023:08:15 12:00:00");
+    // A date taken from the filename is wall-clock time on this computer.
+    assert!(
+        stored("VID_20230815_150000.mp4", &["-api", "QuickTimeUTC=1"])
+            .starts_with("2023:08:15 15:00:00")
+    );
     let _ = fs::remove_dir_all(&root);
 }
