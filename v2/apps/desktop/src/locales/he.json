@@ -52,6 +52,8 @@
   "options": {
     "title": "איך לסדר את הספרייה שלך?",
     "description": "ברירות המחדל מתאימות לרוב הספריות. אפשר להתאים כל אפשרות לפני שמתחילים.",
+    "exampleAlbum": "טיול לאילת",
+    "exampleFlat": "תיקיית היעד",
     "structureLabel": "מבנה תיקיות",
     "structure": {
       "YearMonth": {

@@ -392,7 +392,7 @@ export function App() {
 
       {/* Only this area scrolls; the title bar and the step bar stay put */}
       <div ref={scrollRef} className="step-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-        <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col px-4 sm:px-6">
+        <div className="mx-auto flex min-h-full w-full max-w-[46rem] flex-col px-4 sm:px-6">
           {/* Active Step */}
           <main ref={mainRef} id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
             {step === "source" && (

@@ -15,13 +15,13 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 }
 
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex flex-col gap-1 pt-4", className)} {...props} />;
+  return <div className={cn("flex flex-col items-center gap-0.5 pt-3 text-center", className)} {...props} />;
 }
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h2
-      className={cn("text-[1.1875rem] font-semibold tracking-[-0.02em] leading-snug", className)}
+      className={cn("text-[1.3rem] font-semibold tracking-[-0.02em] leading-snug", className)}
       {...props}
     />
   );
@@ -43,7 +43,7 @@ export function CardFooter({ className, ...props }: React.HTMLAttributes<HTMLDiv
         "sticky bottom-0 z-20 mt-auto bg-[var(--card)]",
         // The divider runs the whole width of the window
         "before:absolute before:top-0 before:left-[calc(50%-50vw)] before:h-px before:w-screen before:bg-[var(--border)]",
-        "flex flex-wrap items-center justify-between gap-3 py-3",
+        "flex flex-wrap items-center justify-between gap-3 py-2.5",
         className,
       )}
       {...props}

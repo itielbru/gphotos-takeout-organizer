@@ -97,7 +97,7 @@ export function SummaryStep({
   const virtualizer = useVirtualizer({
     count: filtered.length,
     getScrollElement: () => scrollParentRef.current,
-    estimateSize: () => 44,
+    estimateSize: () => 36,
     overscan: 10,
     initialRect: { width: 800, height: 420 },
   });
@@ -153,19 +153,23 @@ export function SummaryStep({
   return (
     <Card>
       <CardHeader>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <HeaderIcon className={cn("mt-0.5 h-5 w-5 shrink-0", headerTone)} aria-hidden="true" />
-            <div className="space-y-1">
-              <CardTitle>{title}</CardTitle>
-              <CardDescription>{description}</CardDescription>
-            </div>
-          </div>
-
+        <div className="flex items-center justify-center gap-2.5">
+          <span
+            className={cn(
+              "flex h-9 w-9 shrink-0 items-center justify-center rounded-full",
+              report.cancelled || report.errors > 0
+                ? "bg-[var(--warning-soft)]"
+                : "bg-[var(--success-soft)]",
+            )}
+          >
+            <HeaderIcon className={cn("h-5 w-5", headerTone)} aria-hidden="true" />
+          </span>
+          <CardTitle>{title}</CardTitle>
         </div>
+        <CardDescription>{description}</CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-3">
         {report.alreadyDone > 0 && (
           <p
             role="status"
@@ -188,39 +192,39 @@ export function SummaryStep({
         )}
 
         {/* KPI Cards */}
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 px-3 py-2 text-center">
+        <div className="grid grid-cols-2 overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 sm:grid-cols-4 sm:divide-x sm:divide-[var(--border)]">
+          <div className="px-3 py-1.5 text-center">
             <div className="text-xs text-[var(--muted-foreground)]">{t("summary.stats.total")}</div>
-            <div className="font-mono-geist text-lg font-semibold tabular-nums">
+            <div className="font-mono-geist text-2xl font-semibold tabular-nums">
               {nf.format(report.totalMedia)}
             </div>
           </div>
 
-          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 px-3 py-2 text-center">
+          <div className="px-3 py-1.5 text-center">
             <div className="text-xs text-[var(--muted-foreground)]">
               {t("summary.stats.metadata")}
             </div>
-            <div className="font-mono-geist text-lg font-semibold tabular-nums text-[var(--success)]">
+            <div className="font-mono-geist text-2xl font-semibold tabular-nums text-[var(--success)]">
               {nf.format(report.metadataWritten)}
             </div>
           </div>
 
-          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 px-3 py-2 text-center">
+          <div className="px-3 py-1.5 text-center">
             <div className="text-xs text-[var(--muted-foreground)]">
               {t("summary.stats.duplicates")}
             </div>
-            <div className="font-mono-geist text-lg font-semibold tabular-nums text-[var(--warning)]">
+            <div className="font-mono-geist text-2xl font-semibold tabular-nums text-[var(--warning)]">
               {report.dryRun ? "—" : nf.format(report.duplicates)}
             </div>
           </div>
 
-          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 px-3 py-2 text-center">
+          <div className="px-3 py-1.5 text-center">
             <div className="text-xs text-[var(--muted-foreground)]">
               {t("summary.stats.errors")}
             </div>
             <div
               className={cn(
-                "font-mono-geist text-lg font-semibold tabular-nums",
+                "font-mono-geist text-2xl font-semibold tabular-nums",
                 report.errors > 0 ? "text-[var(--destructive)]" : "text-[var(--foreground)]",
               )}
             >
@@ -230,7 +234,7 @@ export function SummaryStep({
         </div>
 
         {/* Per-file results viewer (ROADMAP 3.2) */}
-        <div className="space-y-3 border-t border-[var(--border)] pt-4">
+        <div className="space-y-3 border-t border-[var(--border)] pt-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 id={tableCaptionId} className="text-sm font-semibold text-[var(--foreground)]">
               {t("summary.viewerTitle")}
@@ -316,16 +320,16 @@ export function SummaryStep({
                 <caption className="visually-hidden">{t("summary.viewerCaption")}</caption>
                 <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--muted-foreground)]">
                   <tr>
-                    <th scope="col" className="px-3 py-2.5 font-medium text-start">
+                    <th scope="col" className="px-2 py-1.5 font-medium text-start">
                       {t("summary.columns.file")}
                     </th>
-                    <th scope="col" className="px-3 py-2.5 font-medium text-start">
+                    <th scope="col" className="px-2 py-1.5 font-medium text-start">
                       {t("summary.columns.destination")}
                     </th>
-                    <th scope="col" className="px-3 py-2.5 font-medium text-start">
+                    <th scope="col" className="px-2 py-1.5 font-medium text-start">
                       {t("summary.columns.dateSource")}
                     </th>
-                    <th scope="col" className="px-3 py-2.5 font-medium text-start">
+                    <th scope="col" className="px-2 py-1.5 font-medium text-start">
                       {t("summary.columns.status")}
                     </th>
                   </tr>
@@ -373,7 +377,7 @@ export function SummaryStep({
                       >
                         <td
                           data-label={t("summary.columns.file")}
-                          className="px-3 py-2.5 max-w-[220px]"
+                          className="px-2 py-1.5 max-w-[220px]"
                         >
                           <span
                             dir="ltr"
@@ -385,7 +389,7 @@ export function SummaryStep({
                         </td>
                         <td
                           data-label={t("summary.columns.destination")}
-                          className="px-3 py-2.5 max-w-[260px]"
+                          className="px-2 py-1.5 max-w-[260px]"
                         >
                           <span
                             dir="ltr"
@@ -402,11 +406,11 @@ export function SummaryStep({
                         </td>
                         <td
                           data-label={t("summary.columns.dateSource")}
-                          className="px-3 py-2.5 whitespace-nowrap text-[var(--foreground)]"
+                          className="px-2 py-1.5 whitespace-nowrap text-[var(--foreground)]"
                         >
                           {dateLabel}
                         </td>
-                        <td data-label={t("summary.columns.status")} className="px-3 py-2.5">
+                        <td data-label={t("summary.columns.status")} className="px-2 py-1.5">
                           <Badge variant={badgeVariant}>{statusLabel}</Badge>
                         </td>
                       </tr>

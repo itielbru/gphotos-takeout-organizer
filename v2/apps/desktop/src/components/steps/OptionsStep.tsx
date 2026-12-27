@@ -1,10 +1,10 @@
 import { useId } from "react";
-import { ChevronDown, Play } from "lucide-react";
+import { ChevronDown, ChevronRight, Folder, Image, Play } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { AlbumStrategy, DuplicateHandling, OutputStructure } from "../../lib/types";
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
-import { CONTENT_COLUMN, ROW, ROW_LABEL } from "../ui/layout";
+import { ROW, ROW_LABEL } from "../ui/layout";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../ui/card";
 import { Switch } from "../ui/switch";
 
@@ -43,6 +43,8 @@ interface ChoiceRowProps<T extends string> {
   getTitle: (v: T) => string;
   getDescription: (v: T) => string;
   onChange: (v: T) => void;
+  /** Replaces the description sentence under the choices. */
+  getExample?: (v: T) => readonly string[];
 }
 
 /** Segmented choice built on native radios; only the selected option is explained. */
@@ -53,6 +55,7 @@ function ChoiceRow<T extends string>({
   getTitle,
   getDescription,
   onChange,
+  getExample,
 }: ChoiceRowProps<T>) {
   const name = useId();
   const hintId = `${name}-hint`;
@@ -66,15 +69,15 @@ function ChoiceRow<T extends string>({
           role="radiogroup"
           aria-labelledby={name}
           aria-describedby={hintId}
-          className="flex flex-wrap gap-1 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-subtle)] p-1"
+          className="flex flex-wrap gap-1 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-hover)] p-1"
         >
           {values.map((val) => (
             <label
               key={val}
               className={cn(
-                "relative flex min-h-9 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-[var(--radius-control)] px-3 text-center text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus-ring)]",
+                "relative flex min-h-8 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-[var(--radius-control)] px-3 text-center text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus-ring)]",
                 val === selected
-                  ? "bg-[var(--primary)] text-[var(--primary-foreground)] [box-shadow:0_1px_3px_rgba(0,0,0,0.2)]"
+                  ? "bg-[var(--card)] font-semibold text-[var(--primary)] ring-1 ring-[var(--border-strong)] [box-shadow:0_1px_4px_rgba(0,0,0,0.16)]"
                   : "text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)]",
               )}
             >
@@ -90,9 +93,31 @@ function ChoiceRow<T extends string>({
             </label>
           ))}
         </div>
-        <p id={hintId} className="mt-1 text-xs text-[var(--muted-foreground)]">
-          {getDescription(selected)}
-        </p>
+        {getExample ? (
+          <div
+            id={hintId}
+            className="mt-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-center text-xs text-[var(--muted-foreground)]"
+          >
+            <span className="visually-hidden">{getDescription(selected)}: </span>
+            <span dir="ltr" className="inline-flex flex-wrap items-center justify-center gap-1">
+              {getExample(selected).map((part, index, parts) => (
+                <span key={part} className="inline-flex items-center gap-1">
+                  {index > 0 && <ChevronRight className="h-3 w-3" aria-hidden="true" />}
+                  {index < parts.length - 1 ? (
+                    <Folder className="h-3 w-3" aria-hidden="true" />
+                  ) : (
+                    <Image className="h-3 w-3" aria-hidden="true" />
+                  )}
+                  <bdi>{part}</bdi>
+                </span>
+              ))}
+            </span>
+          </div>
+        ) : (
+          <p id={hintId} className="mt-1 text-xs text-[var(--muted-foreground)]">
+            {getDescription(selected)}
+          </p>
+        )}
       </div>
     </div>
   );
@@ -137,7 +162,7 @@ export function OptionsStep({
         <CardDescription>{t("options.description")}</CardDescription>
       </CardHeader>
 
-      <CardContent className="divide-y divide-[var(--border)]">
+      <CardContent>
         <ChoiceRow
           label={t("options.structureLabel")}
           values={STRUCTURES}
@@ -145,6 +170,13 @@ export function OptionsStep({
           getTitle={(v) => t(`options.structure.${v}.title`)}
           getDescription={(v) => t(`options.structure.${v}.description`)}
           onChange={onOutputStructureChange}
+          getExample={(v) =>
+            v === "YearMonth"
+              ? ["2024", "07", "IMG_0412.jpg"]
+              : v === "Albums"
+                ? [t("options.exampleAlbum"), "IMG_0412.jpg"]
+                : [t("options.exampleFlat"), "IMG_0412.jpg"]
+          }
         />
 
         <ChoiceRow
@@ -172,7 +204,7 @@ export function OptionsStep({
           <label htmlFor={dryRunId} className={cn(ROW_LABEL, "cursor-pointer")}>
             {t("options.dryRunLabel")}
           </label>
-          <div className="flex items-center justify-between gap-4 sm:pt-2">
+          <div className="flex items-center justify-between gap-4">
             <span className="text-xs text-[var(--muted-foreground)]">
               {t("options.dryRunDescription")}
             </span>
@@ -207,7 +239,7 @@ export function OptionsStep({
             </span>
           </summary>
 
-          <div className={cn("space-y-4 border-t border-[var(--border)] py-4", CONTENT_COLUMN)}>
+          <div className={"space-y-4 border-t border-[var(--border)] py-4"}>
             <div className="flex items-center justify-between gap-4">
               <label htmlFor={writeMetaId} className="cursor-pointer space-y-0.5">
                 <span className="block text-xs sm:text-sm font-medium text-[var(--foreground)]">
