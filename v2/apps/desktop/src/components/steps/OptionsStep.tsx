@@ -72,7 +72,7 @@ function ChoiceRow<T extends string>({
             <label
               key={val}
               className={cn(
-                "relative flex min-h-9 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-[var(--radius-control)] px-3 text-center text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--focus-ring)]",
+                "relative flex min-h-9 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-[var(--radius-control)] px-3 text-center text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus-ring)]",
                 val === selected
                   ? "bg-[var(--primary)] text-[var(--primary-foreground)] [box-shadow:0_1px_3px_rgba(0,0,0,0.2)]"
                   : "text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)]",
@@ -180,6 +180,16 @@ export function OptionsStep({
           </div>
         </div>
 
+        {/* Shown outside Advanced so it is seen before starting */}
+        {writeMetadata && !metadataEngineReady && (
+          <p
+            role="status"
+            className="rounded-[var(--radius-control)] border border-[var(--warning)]/30 bg-[var(--warning-soft)] px-3 py-2 text-xs text-[var(--warning)]"
+          >
+            {t("options.metadataUnavailable")}
+          </p>
+        )}
+
         {/* Collapsible Advanced Options (ROADMAP 3.3, native <details>/<summary>) */}
         <details className="disclosure-panel overflow-hidden">
           <summary className="group flex items-center gap-2.5 py-2.5">
@@ -213,15 +223,6 @@ export function OptionsStep({
                 onCheckedChange={onWriteMetadataChange}
               />
             </div>
-
-            {writeMetadata && !metadataEngineReady && (
-              <p
-                role="status"
-                className="rounded-[var(--radius-control)] border border-[var(--warning)]/30 bg-[var(--warning-soft)] px-3 py-2 text-xs text-[var(--warning)]"
-              >
-                {t("options.metadataUnavailable")}
-              </p>
-            )}
 
             <div className="flex items-center justify-between gap-4 border-t border-[var(--border)] pt-3.5">
               <label htmlFor={exifFallbackId} className="cursor-pointer space-y-0.5">

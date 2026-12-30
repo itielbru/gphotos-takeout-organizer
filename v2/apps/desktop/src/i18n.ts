@@ -14,7 +14,8 @@ void i18n.use(initReactI18next).init({
     en: { translation: en },
     he: { translation: he },
   },
-  lng: "en",
+  // A saved choice overrides this once the app loads
+  lng: /^(he|iw)\b/i.test(globalThis.navigator?.language ?? "") ? "he" : "en",
   fallbackLng: "en",
   interpolation: {
     escapeValue: false,

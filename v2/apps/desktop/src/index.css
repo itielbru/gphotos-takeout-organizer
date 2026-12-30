@@ -416,3 +416,14 @@ details.disclosure-panel:not([open])::details-content {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Windows high contrast drops backgrounds, so selection needs an outline */
+@media (forced-colors: active) {
+  [aria-current="step"],
+  [aria-pressed="true"],
+  label:has(> input:checked),
+  [role="switch"][data-state="checked"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
