@@ -656,6 +656,10 @@ fn process_one(
         }
     }
 
+    // A date read from the file itself is already in it. With no sidecar there is
+    // nothing to add, and rewriting only risks the file.
+    let exif_pool = exif_pool.filter(|_| json.is_some() || resolved.source != DateSource::Exif);
+
     if options.duplicate_handling == DuplicateHandling::KeepBest {
         match dedup.claim_or_wait(&extract.content_hash) {
             Claim::Duplicate(Some(canonical)) => {

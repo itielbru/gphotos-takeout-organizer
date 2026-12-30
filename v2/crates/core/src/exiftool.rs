@@ -1,5 +1,6 @@
 use std::collections::VecDeque;
-use std::io::{self, BufRead, BufReader, Write};
+use std::fs::{self, File};
+use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -78,13 +79,7 @@ pub fn build_args(file_path: &Path, meta: &ExifMetadata) -> Vec<String> {
         "LargeFileSupport=1".to_string(),
     ];
 
-    let is_video = file_path
-        .extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|e| {
-            let lower = e.to_ascii_lowercase();
-            VIDEO_EXTENSIONS.contains(&lower.as_str())
-        });
+    let is_video = is_video(file_path);
 
     if is_video {
         args.push("-api".to_string());
@@ -152,6 +147,45 @@ pub fn build_args(file_path: &Path, meta: &ExifMetadata) -> Vec<String> {
 
     args.push(file_path.to_string_lossy().into_owned());
     args
+}
+
+fn is_video(path: &Path) -> bool {
+    path.extension().and_then(|e| e.to_str()).is_some_and(|e| {
+        let lower = e.to_ascii_lowercase();
+        VIDEO_EXTENSIONS.contains(&lower.as_str())
+    })
+}
+
+/// Where the last well-formed top-level box ends, if bytes follow it and the
+/// boxes before them include the `moov` that holds the metadata.
+fn end_of_mp4_boxes(path: &Path) -> io::Result<Option<u64>> {
+    let mut file = File::open(path)?;
+    let length = file.metadata()?.len();
+    let mut offset = 0_u64;
+    let mut has_moov = false;
+    while length - offset >= 8 {
+        file.seek(SeekFrom::Start(offset))?;
+        let mut header = [0_u8; 8];
+        file.read_exact(&mut header)?;
+        let kind = &header[4..8];
+        let mut size = u64::from(u32::from_be_bytes([
+            header[0], header[1], header[2], header[3],
+        ]));
+        let mut header_size = 8;
+        if size == 1 && length - offset >= 16 {
+            let mut large = [0_u8; 8];
+            file.read_exact(&mut large)?;
+            size = u64::from_be_bytes(large);
+            header_size = 16;
+        }
+        let named = kind.iter().all(|b| b.is_ascii_graphic() || *b == b' ');
+        if !named || size < header_size || size > length - offset {
+            break;
+        }
+        has_moov |= kind == b"moov";
+        offset += size;
+    }
+    Ok((has_moov && offset < length).then_some(offset))
 }
 
 fn format_iso6709(lat: f64, lon: f64) -> String {
@@ -481,6 +515,58 @@ impl ExifToolPool {
     }
 
     pub fn write(&self, file_path: &Path, meta: &ExifMetadata) -> Result<(), ExifToolError> {
+        match self.write_direct(file_path, meta) {
+            Err(ExifToolError::WriteFailed(msg))
+                if is_video(file_path) && msg.contains("garbage at end of file") =>
+            {
+                self.write_around_trailer(file_path, meta, msg)
+            }
+            result => result,
+        }
+    }
+
+    /// Samsung phones append a trailer after the last MP4 box. ExifTool will not
+    /// write such a file, and forcing it (`-m`) deletes the trailer, so tag a copy
+    /// without it and put the same bytes back.
+    fn write_around_trailer(
+        &self,
+        file_path: &Path,
+        meta: &ExifMetadata,
+        refusal: String,
+    ) -> Result<(), ExifToolError> {
+        let io_error = |err: io::Error| ExifToolError::WriteFailed(format!("{refusal} ({err})"));
+        let Some(end) = end_of_mp4_boxes(file_path).map_err(io_error)? else {
+            return Err(ExifToolError::WriteFailed(refusal));
+        };
+        // Same folder, so the final rename is atomic; same extension, so ExifTool
+        // treats it the same way.
+        let mut name = std::ffi::OsString::from("notrailer-");
+        name.push(file_path.file_name().unwrap_or_default());
+        let copy = file_path.with_file_name(name);
+
+        let result = (|| {
+            let mut source = File::open(file_path).map_err(io_error)?;
+            let mut target = File::create_new(&copy).map_err(io_error)?;
+            io::copy(&mut (&mut source).take(end), &mut target).map_err(io_error)?;
+            drop(target);
+            self.write_direct(&copy, meta)?;
+            let mut target = fs::OpenOptions::new()
+                .append(true)
+                .open(&copy)
+                .map_err(io_error)?;
+            source.seek(SeekFrom::Start(end)).map_err(io_error)?;
+            io::copy(&mut source, &mut target).map_err(io_error)?;
+            drop(target);
+            drop(source);
+            fs::rename(&copy, file_path).map_err(io_error)
+        })();
+        if result.is_err() {
+            let _ = fs::remove_file(&copy);
+        }
+        result
+    }
+
+    fn write_direct(&self, file_path: &Path, meta: &ExifMetadata) -> Result<(), ExifToolError> {
         if meta.is_empty() {
             return Ok(());
         }
