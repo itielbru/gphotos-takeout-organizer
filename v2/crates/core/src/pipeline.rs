@@ -775,8 +775,8 @@ fn compute_times(
         return (None, None, None);
     }
     if !resolved.is_utc {
-        let utc_fallback = DateTime::<Utc>::from_naive_utc_and_offset(dt, Utc);
-        return (Some(dt), Some(utc_fallback), None);
+        // Wall-clock time with no known zone: there is no UTC instant to write.
+        return (Some(dt), None, None);
     }
     let geo = json.and_then(TakeoutJson::best_geo);
     let (local, offset_secs) = tz.resolve_local_with_offset(dt, geo);
