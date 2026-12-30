@@ -433,9 +433,15 @@ impl ProcessingPipeline {
             );
         };
 
+        // Takeout lists an archived photo in its year folder too. Archive goes
+        // first, and finishes, so the copy that duplicate removal keeps is there.
+        let (archived, rest): (Vec<&MatchResult>, Vec<&MatchResult>) = media
+            .iter()
+            .partition(|m| classify_special_folder(&m.media.folder()) == SpecialFolder::Archive);
+
         let threads = options.cpu_parallelism.max(1);
         if threads == 1 {
-            for m in &media {
+            for m in archived.into_iter().chain(rest) {
                 work(m);
             }
         } else {
@@ -444,7 +450,8 @@ impl ProcessingPipeline {
                 .build()
                 .map_err(|e| PipelineError::Io(std::io::Error::other(e.to_string())))?;
             pool.install(|| {
-                media.par_iter().for_each(work);
+                archived.into_par_iter().for_each(work);
+                rest.into_par_iter().for_each(work);
             });
         }
 
