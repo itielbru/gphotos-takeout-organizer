@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Archive, FolderOpen, FolderPlus, Trash2, X } from "lucide-react";
+import { Archive, FolderOpen, FolderPlus, Trash2, Upload, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { SelectedZip } from "../../lib/types";
 import { cn, displayBaseName, formatBytes } from "../../lib/utils";
@@ -71,7 +71,7 @@ export function SourceStep({
 
       <CardContent className="divide-y divide-[var(--border)]">
         <div className={ROW}>
-          <h3 className={ROW_LABEL}>{t("source.filesLabel")}</h3>
+          <h3 className="visually-hidden">{t("source.filesLabel")}</h3>
           <div className="min-w-0 space-y-3">
         {/* Drop Zone */}
         <div
@@ -89,12 +89,15 @@ export function SourceStep({
             }
           }}
           className={cn(
-            "flex flex-col items-center justify-center gap-2 rounded-[var(--radius-card)] border border-dashed px-5 py-3 text-center transition-colors",
+            "flex flex-col items-center justify-center gap-1.5 rounded-[var(--radius-card)] border border-dashed px-5 py-3 text-center transition-colors",
             highlighted
               ? "border-[var(--primary)] bg-[var(--surface-hover)]"
               : "border-[var(--primary)]/45 bg-[var(--primary)]/5",
           )}
         >
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--primary)]/10 text-[var(--primary)]">
+            <Upload className="h-5 w-5" aria-hidden="true" />
+          </span>
           <div className="space-y-1">
             <p className="text-sm font-medium text-[var(--foreground)]">
               {highlighted ? t("source.dropActive") : t("source.dropTitle")}
@@ -159,7 +162,7 @@ export function SourceStep({
                   return (
                     <li
                       key={zip.path}
-                      className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
+                      className="flex items-center justify-between gap-3 px-3.5 py-1 text-xs"
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
                         <Archive
@@ -250,8 +253,8 @@ export function SourceStep({
         </div>
       </CardContent>
 
-      <CardFooter className="justify-end">
-        <Button onClick={handleContinue}>{t("source.continue")}</Button>
+      <CardFooter className="justify-center">
+        <Button className="min-h-10 w-full max-w-72" onClick={handleContinue}>{t("source.continue")}</Button>
       </CardFooter>
     </Card>
   );

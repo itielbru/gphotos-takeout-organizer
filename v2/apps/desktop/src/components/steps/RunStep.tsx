@@ -64,7 +64,7 @@ export function RunStep({
   return (
     <Card>
       <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-center gap-2">
           <div className="flex items-center gap-2.5">
             <Loader2 className="h-4 w-4 animate-spin text-[var(--foreground)]" aria-hidden="true" />
             <CardTitle>{dryRun ? t("run.titleDryRun") : t("run.title")}</CardTitle>
@@ -80,15 +80,18 @@ export function RunStep({
 
       <CardContent className="space-y-4">
         <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
+          <div className="flex flex-col items-center gap-1 pt-2 text-sm">
+            <span
+              aria-hidden="true"
+              className="order-first text-6xl font-bold tracking-[-0.03em] tabular-nums text-[var(--primary)]"
+            >
+              <bdi dir="ltr">{percent}%</bdi>
+            </span>
             <span aria-live="polite" className="font-medium text-[var(--foreground)]">
               {phaseText}
             </span>
-            <span className="font-mono-geist tabular-nums font-semibold text-[var(--foreground)]">
-              {percent}%
-            </span>
           </div>
-          <Progress value={percent} label={t("run.progressLabel")} />
+          <Progress className="h-3" value={percent} label={t("run.progressLabel")} />
           {progress?.currentFile && (
             <div className="flex items-center gap-2 text-xs text-[var(--muted-foreground)] pt-1">
               <span className="shrink-0">{t("run.currentFile")}</span>
@@ -99,8 +102,8 @@ export function RunStep({
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 p-3.5 text-center">
+        <div className="grid grid-cols-1 overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 divide-y divide-[var(--border)] sm:grid-cols-3 sm:divide-y-0 sm:divide-x">
+          <div className="p-3.5 text-center">
             <div className="text-xs text-[var(--muted-foreground)]">{t("run.processed")}</div>
             <div className="mt-1 font-mono-geist text-sm sm:text-base font-semibold tabular-nums">
               <bdi dir="ltr">
@@ -109,7 +112,7 @@ export function RunStep({
             </div>
           </div>
 
-          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 p-3.5 text-center">
+          <div className="p-3.5 text-center">
             <div className="text-xs text-[var(--muted-foreground)]">{t("run.speed")}</div>
             <div className="mt-1 font-mono-geist text-sm sm:text-base font-semibold tabular-nums">
               {progress && progress.itemsPerSecond > 0
@@ -118,7 +121,7 @@ export function RunStep({
             </div>
           </div>
 
-          <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-subtle)]/60 p-3.5 text-center">
+          <div className="p-3.5 text-center">
             <div className="text-xs text-[var(--muted-foreground)]">{t("run.eta")}</div>
             <div className="mt-1 font-mono-geist text-sm sm:text-base font-semibold tabular-nums">
               {formatDuration(progress?.etaSeconds, locale)}
@@ -127,8 +130,8 @@ export function RunStep({
         </div>
       </CardContent>
 
-      <CardFooter className="justify-end">
-        <Button variant="destructive" disabled={cancelling} onClick={onCancel}>
+      <CardFooter className="justify-center">
+        <Button className="min-h-10 w-full max-w-72" variant="destructive" disabled={cancelling} onClick={onCancel}>
           <Square className="h-3.5 w-3.5" aria-hidden="true" />
           {cancelling ? t("run.cancelling") : t("run.cancel")}
         </Button>

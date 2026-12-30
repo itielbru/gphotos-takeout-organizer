@@ -52,6 +52,8 @@
   "options": {
     "title": "How should we organize your library?",
     "description": "The defaults work cleanly for most libraries. Adjust any option below before starting.",
+    "exampleAlbum": "Eilat trip",
+    "exampleFlat": "Destination",
     "structureLabel": "Folder layout",
     "structure": {
       "YearMonth": {
