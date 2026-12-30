@@ -338,3 +338,116 @@ fn a_photo_dated_by_its_own_exif_and_without_a_sidecar_is_left_untouched() {
     assert_eq!(written, photo);
     let _ = fs::remove_dir_all(root);
 }
+
+/// A 1x1 JPEG whose EXIF has tags out of order, and optionally a preview pointer
+/// that leads past the end of the file, as some old cameras wrote.
+fn jpeg_with_odd_exif(broken_preview: bool) -> Vec<u8> {
+    fn entry(out: &mut Vec<u8>, tag: u16, kind: u16, count: u32, value: u32) {
+        out.extend_from_slice(&tag.to_le_bytes());
+        out.extend_from_slice(&kind.to_le_bytes());
+        out.extend_from_slice(&count.to_le_bytes());
+        out.extend_from_slice(&value.to_le_bytes());
+    }
+    let mut entries = vec![(0x0103_u16, 3_u16, 6_u32)];
+    if broken_preview {
+        entries.insert(0, (0x0201, 4, 900_000));
+        entries.insert(0, (0x0202, 4, 5000));
+    } else {
+        entries.insert(0, (0x0128, 3, 2));
+    }
+    let mut tiff = b"II*\0".to_vec();
+    tiff.extend_from_slice(&8_u32.to_le_bytes());
+    tiff.extend_from_slice(&u16::try_from(entries.len()).unwrap().to_le_bytes());
+    for (tag, kind, value) in entries {
+        entry(&mut tiff, tag, kind, 1, value);
+    }
+    tiff.extend_from_slice(&0_u32.to_le_bytes());
+
+    let mut app1 = b"Exif\0\0".to_vec();
+    app1.extend(tiff);
+    let jpeg = minimal_valid_jpeg();
+    let mut out = jpeg[..2].to_vec();
+    out.extend_from_slice(&[0xFF, 0xE1]);
+    out.extend_from_slice(&u16::try_from(app1.len() + 2).unwrap().to_be_bytes());
+    out.extend(app1);
+    out.extend_from_slice(&jpeg[2..]);
+    out
+}
+
+fn run_one_photo(
+    name: &str,
+    photo: &[u8],
+    exiftool: &str,
+) -> (PathBuf, gphotos_core::ProcessingReport) {
+    let root = std::env::temp_dir().join(format!("gphotos-v2-{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(&root).unwrap();
+    let zip_path = root.join("takeout.zip");
+    let sidecar = br#"{"photoTakenTime":{"timestamp":"1690000000"},
+        "geoData":{"latitude":-31.7,"longitude":35.2,"altitude":-5.0}}"#;
+    create_zip(
+        &zip_path,
+        &[
+            ("Takeout/Google Photos/Misc/p.jpg", photo),
+            ("Takeout/Google Photos/Misc/p.jpg.json", sidecar),
+        ],
+    );
+    let report = ProcessingPipeline::run(
+        &ProcessingOptions {
+            input_zips: vec![zip_path.to_string_lossy().into_owned()],
+            output_directory: root.join("out").to_string_lossy().into_owned(),
+            exiftool_path: Some(exiftool.to_string()),
+            write_metadata: true,
+            ..ProcessingOptions::default()
+        },
+        None,
+        None,
+    )
+    .unwrap();
+    (root, report)
+}
+
+#[test]
+fn a_photo_with_unwritable_exif_gets_its_date_and_location_as_xmp() {
+    let Some(exiftool) = resolve_test_exiftool() else {
+        return;
+    };
+    let photo = jpeg_with_odd_exif(true);
+    let (root, report) = run_one_photo("xmp", &photo, &exiftool);
+
+    assert_eq!(report.errors, 0, "{:?}", report.error_messages);
+    assert_eq!(report.metadata_written, 1);
+    let path = root.join("out/ALL_PHOTOS/2023/2023-07/p.jpg");
+    let output = Command::new(&exiftool)
+        .args([
+            "-s3",
+            "-n",
+            "-XMP-exif:GPSLatitude",
+            "-XMP-exif:GPSAltitudeRef",
+        ])
+        .arg("-XMP-exif:DateTimeOriginal")
+        .arg(&path)
+        .output()
+        .unwrap();
+    let tags = String::from_utf8_lossy(&output.stdout).replace('\r', "");
+    let lines: Vec<_> = tags.lines().collect();
+    assert_eq!(lines[..2], ["-31.7", "1"], "{tags}");
+    assert!(lines[2].starts_with("2023:07:22"), "{tags}");
+    // The camera's own EXIF block is carried over byte for byte.
+    let written = fs::read(path).unwrap();
+    let exif = &photo[2..photo.len() - (minimal_valid_jpeg().len() - 2)];
+    assert!(written.windows(exif.len()).any(|w| w == exif));
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn an_exiftool_warning_on_a_written_file_is_not_an_error() {
+    let Some(exiftool) = resolve_test_exiftool() else {
+        return;
+    };
+    let (root, report) = run_one_photo("warning", &jpeg_with_odd_exif(false), &exiftool);
+
+    assert_eq!(report.errors, 0, "{:?}", report.error_messages);
+    assert_eq!(report.metadata_written, 1);
+    let _ = fs::remove_dir_all(root);
+}

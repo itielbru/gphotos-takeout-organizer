@@ -26,8 +26,7 @@ pub fn link_album_entry(canonical: &Path, album_entry: &Path) -> io::Result<()> 
     if fs::hard_link(canonical, album_entry).is_ok() {
         return Ok(());
     }
-    fs::copy(canonical, album_entry)?;
-    Ok(())
+    copy_keeping_time(canonical, album_entry)
 }
 
 /// Places a physical copy of `canonical` into an album directory (`AlbumStrategy::Duplicate`).
@@ -38,7 +37,17 @@ pub fn copy_album_entry(canonical: &Path, album_entry: &Path) -> io::Result<()> 
     if let Some(parent) = album_entry.parent() {
         fs::create_dir_all(parent)?;
     }
-    fs::copy(canonical, album_entry)?;
+    copy_keeping_time(canonical, album_entry)
+}
+
+/// `fs::copy` keeps the modified time on Windows but not elsewhere.
+fn copy_keeping_time(from: &Path, to: &Path) -> io::Result<()> {
+    fs::copy(from, to)?;
+    if let Ok(modified) = fs::metadata(from).and_then(|m| m.modified()) {
+        if let Ok(file) = fs::File::options().write(true).open(to) {
+            let _ = file.set_modified(modified);
+        }
+    }
     Ok(())
 }
 

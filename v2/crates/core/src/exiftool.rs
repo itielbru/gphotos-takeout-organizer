@@ -68,16 +68,7 @@ impl ExifMetadata {
 /// Builds the per-file ExifTool argument list (one token per line for `-@ -`).
 #[must_use]
 pub fn build_args(file_path: &Path, meta: &ExifMetadata) -> Vec<String> {
-    let mut args = vec![
-        "-charset".to_string(),
-        "filename=utf8".to_string(),
-        "-codedcharacterset=utf8".to_string(),
-        "-overwrite_original".to_string(),
-        "-echo4".to_string(),
-        format!("{STATUS_PREFIX}${{status}}"),
-        "-api".to_string(),
-        "LargeFileSupport=1".to_string(),
-    ];
+    let mut args = common_args();
 
     let is_video = is_video(file_path);
 
@@ -129,12 +120,8 @@ pub fn build_args(file_path: &Path, meta: &ExifMetadata) -> Vec<String> {
         }
     }
 
-    if let Some(desc) = meta.description.as_deref().filter(|s| !s.is_empty()) {
+    if let Some(caption) = caption(meta) {
         args.push("-ec".to_string());
-        let caption = desc
-            .replace('\\', "\\\\")
-            .replace('\r', "\\r")
-            .replace('\n', "\\n");
         args.push(format!("-XMP-dc:Description={caption}"));
         if !is_video {
             args.push(format!("-EXIF:ImageDescription={caption}"));
@@ -147,6 +134,59 @@ pub fn build_args(file_path: &Path, meta: &ExifMetadata) -> Vec<String> {
 
     args.push(file_path.to_string_lossy().into_owned());
     args
+}
+
+type ArgsBuilder = fn(&Path, &ExifMetadata) -> Vec<String>;
+
+/// The same metadata as [`build_args`] writes to a photo, in XMP tags only.
+fn build_xmp_args(file_path: &Path, meta: &ExifMetadata) -> Vec<String> {
+    let mut args = common_args();
+    if let Some(local) = meta.date_taken_local {
+        let offset = meta.offset.as_deref().unwrap_or_default();
+        let taken = format!("{}{offset}", local.format("%Y:%m:%d %H:%M:%S"));
+        args.push(format!("-XMP-exif:DateTimeOriginal={taken}"));
+        args.push(format!("-XMP-xmp:CreateDate={taken}"));
+    }
+    if let (Some(lat), Some(lon)) = (meta.latitude, meta.longitude) {
+        args.push(format!("-XMP-exif:GPSLatitude={lat}"));
+        args.push(format!("-XMP-exif:GPSLongitude={lon}"));
+        if let Some(alt) = meta.altitude {
+            args.push(format!("-XMP-exif:GPSAltitude={}", alt.abs()));
+            args.push(format!("-XMP-exif:GPSAltitudeRef#={}", u8::from(alt < 0.0)));
+        }
+    }
+    if let Some(caption) = caption(meta) {
+        args.push("-ec".to_string());
+        args.push(format!("-XMP-dc:Description={caption}"));
+    }
+    if meta.favorited {
+        args.push("-XMP:Rating=5".to_string());
+    }
+    args.push(file_path.to_string_lossy().into_owned());
+    args
+}
+
+fn common_args() -> Vec<String> {
+    vec![
+        "-charset".to_string(),
+        "filename=utf8".to_string(),
+        "-codedcharacterset=utf8".to_string(),
+        "-overwrite_original".to_string(),
+        "-echo4".to_string(),
+        format!("{STATUS_PREFIX}${{status}}"),
+        "-api".to_string(),
+        "LargeFileSupport=1".to_string(),
+    ]
+}
+
+/// The description with line breaks escaped for `-ec`, one argument per line.
+fn caption(meta: &ExifMetadata) -> Option<String> {
+    let desc = meta.description.as_deref().filter(|s| !s.is_empty())?;
+    Some(
+        desc.replace('\\', "\\\\")
+            .replace('\r', "\\r")
+            .replace('\n', "\\n"),
+    )
 }
 
 fn is_video(path: &Path) -> bool {
@@ -385,6 +425,7 @@ impl ExifToolWorker {
         file_path: &Path,
         meta: &ExifMetadata,
         timeout: Duration,
+        arguments: ArgsBuilder,
     ) -> Result<(), ExifToolError> {
         if meta.is_empty() {
             return Ok(());
@@ -397,7 +438,7 @@ impl ExifToolWorker {
 
         let abs_path = std::fs::canonicalize(file_path).unwrap_or_else(|_| file_path.to_path_buf());
         let clean_path = strip_windows_verbatim_prefix(&abs_path);
-        let args = build_args(&clean_path, meta);
+        let args = arguments(&clean_path, meta);
         for arg in &args {
             if arg.contains(['\r', '\n', '\0']) {
                 return Err(ExifToolError::InvalidInput(
@@ -515,11 +556,18 @@ impl ExifToolPool {
     }
 
     pub fn write(&self, file_path: &Path, meta: &ExifMetadata) -> Result<(), ExifToolError> {
-        match self.write_direct(file_path, meta) {
+        match self.write_direct(file_path, meta, build_args) {
             Err(ExifToolError::WriteFailed(msg))
                 if is_video(file_path) && msg.contains("garbage at end of file") =>
             {
                 self.write_around_trailer(file_path, meta, msg)
+            }
+            Err(ExifToolError::WriteFailed(msg))
+                if !is_video(file_path) && msg.contains("Error reading") && msg.contains("IFD") =>
+            {
+                // Some cameras wrote EXIF that ExifTool cannot rebuild. XMP sits
+                // beside it, so the EXIF block is carried over as it is.
+                self.write_direct(file_path, meta, build_xmp_args)
             }
             result => result,
         }
@@ -549,7 +597,7 @@ impl ExifToolPool {
             let mut target = File::create_new(&copy).map_err(io_error)?;
             io::copy(&mut (&mut source).take(end), &mut target).map_err(io_error)?;
             drop(target);
-            self.write_direct(&copy, meta)?;
+            self.write_direct(&copy, meta, build_args)?;
             let mut target = fs::OpenOptions::new()
                 .append(true)
                 .open(&copy)
@@ -566,7 +614,12 @@ impl ExifToolPool {
         result
     }
 
-    fn write_direct(&self, file_path: &Path, meta: &ExifMetadata) -> Result<(), ExifToolError> {
+    fn write_direct(
+        &self,
+        file_path: &Path,
+        meta: &ExifMetadata,
+        arguments: ArgsBuilder,
+    ) -> Result<(), ExifToolError> {
         if meta.is_empty() {
             return Ok(());
         }
@@ -578,7 +631,7 @@ impl ExifToolPool {
             worker = ExifToolWorker::start(&self.exiftool_path)?;
         }
 
-        let result = worker.write(file_path, meta, self.timeout);
+        let result = worker.write(file_path, meta, self.timeout, arguments);
         let needs_replace = matches!(
             result,
             Err(ExifToolError::Timeout { .. } | ExifToolError::WorkerUnavailable(_))
