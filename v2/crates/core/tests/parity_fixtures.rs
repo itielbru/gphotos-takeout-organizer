@@ -118,6 +118,16 @@ fn collect_files(cur: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
+/// `expected.v2.json` holds the cases where v2 deliberately differs from v1.
+fn expected_path(case_dir: &Path) -> PathBuf {
+    let v2 = case_dir.join("expected.v2.json");
+    if v2.is_file() {
+        v2
+    } else {
+        case_dir.join("expected.json")
+    }
+}
+
 #[test]
 fn all_shared_golden_parity_cases_pass() {
     let cases_root = find_parity_cases_root();
@@ -138,7 +148,7 @@ fn all_shared_golden_parity_cases_pass() {
     for case_dir in &case_dirs {
         let case_id = case_dir.file_name().unwrap().to_string_lossy().into_owned();
         let expected_raw =
-            fs::read_to_string(case_dir.join("expected.json")).expect("read expected.json");
+            fs::read_to_string(expected_path(&case_dir)).expect("read expected.json");
         let expected: ExpectedCase =
             serde_json::from_str(&expected_raw).expect("parse expected.json");
         assert_eq!(expected.schema_version, 1, "case {case_id}");

@@ -171,8 +171,7 @@
       "Json": "Google JSON",
       "Exif": "EXIF בקובץ",
       "Filename": "שם הקובץ",
-      "AlbumFolder": "שם תיקיית האלבום",
-      "FileModified": "תאריך שינוי בארכיון"
+      "AlbumFolder": "שם תיקיית האלבום"
     },
     "filters": {
       "all": "הכול ({{count}})",

@@ -171,8 +171,7 @@
       "Json": "Google JSON",
       "Exif": "Embedded EXIF",
       "Filename": "Filename",
-      "AlbumFolder": "Album folder name",
-      "FileModified": "Archive modified date"
+      "AlbumFolder": "Album folder name"
     },
     "filters": {
       "all": "All ({{count}})",

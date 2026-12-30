@@ -88,6 +88,7 @@ To keep fixtures portable and OS-independent without external tools or elevated 
 - `absentPaths`: relative paths (files or directories) that must **not** exist under the output root after the run.
 - `expectedOutcomes`: per-media outcomes. Because parallel bags can emit outcomes in arbitrary order, runners should sort both actual and expected outcomes deterministically (e.g. by `(sourceFolder, fileName)`) before comparing.
   - `dateSource`: `"Json"`, `"Exif"`, `"Filename"`, `"AlbumFolder"`, `"FileModified"`, or `null` (for `DateSource.None`).
+- `expected.v2.json`: optional. Where v2 deliberately differs from v1, the Rust runner reads this file instead of `expected.json`. Case 03 has one: v2 does not use the ZIP entry's modified time as a capture date, because Takeout stamps it with the time of the export.
 - `albumsJson`: `null` unless `albumStrategy == "JsonManifest"`, in which case it specifies the expected `schemaVersion` (`1`) and `albums` array (`name` + `files` with `fileName` and forward-slash relative `path`).
 
 ## Cases Summary

@@ -578,7 +578,6 @@ fn process_one(
         json.as_ref(),
         None,
         Some(&folder),
-        media.last_write_utc,
     );
     let (mut local_date, mut utc_date, mut offset) = compute_times(resolved, json.as_ref(), tz);
 
@@ -623,7 +622,6 @@ fn process_one(
                 json.as_ref(),
                 Some(exif_date),
                 Some(&folder),
-                media.last_write_utc,
             );
             (local_date, utc_date, offset) = compute_times(resolved, json.as_ref(), tz);
             dest = build_destination_path(output_root, options.output_structure, media, local_date);
