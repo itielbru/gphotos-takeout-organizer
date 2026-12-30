@@ -317,6 +317,7 @@ fn run_cli(cli: &Cli) -> u8 {
     );
     println!("  total media       : {}", report.total_media);
     println!("  skipped non-media : {}", report.skipped_non_media);
+    println!("  done previously   : {}", report.already_done);
     println!("  matched to JSON   : {}", report.matched);
     println!("  unmatched         : {}", report.unmatched);
     println!("  duplicates        : {}", report.duplicates);

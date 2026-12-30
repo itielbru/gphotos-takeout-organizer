@@ -63,6 +63,7 @@ fn report_exporters_write_valid_json_and_bom_csv() {
     fs::create_dir_all(&root).unwrap();
 
     let report = ProcessingReport {
+        already_done: 0,
         total_media: 1,
         matched: 1,
         outcomes: vec![FileOutcome {

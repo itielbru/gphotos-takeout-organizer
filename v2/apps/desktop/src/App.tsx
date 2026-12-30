@@ -32,6 +32,7 @@ import {
   saveStoredPreferences,
 } from "./lib/storage";
 import type {
+  ExportNotice,
   AlbumStrategy,
   AppInfo,
   DuplicateHandling,
@@ -86,7 +87,7 @@ export function App() {
   const [progress, setProgress] = useState<ProcessingProgressEvent | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
   const [report, setReport] = useState<ProcessingReport | null>(null);
-  const [exportNotice, setExportNotice] = useState<{ kind: "ok" } | { kind: "error"; message: string } | null>(
+  const [exportNotice, setExportNotice] = useState<ExportNotice | null>(
     null,
   );
 
@@ -276,6 +277,16 @@ export function App() {
     await cancelProcessing();
   };
 
+  const handleOpenFolder = async () => {
+    setExportNotice(null);
+    try {
+      await openOutputDirectory();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setExportNotice({ kind: "error", message: msg, action: "open" });
+    }
+  };
+
   const handleExport = async (format: "csv" | "json") => {
     if (!report) return;
     setExportNotice(null);
@@ -452,10 +463,9 @@ export function App() {
             {step === "summary" && report && (
               <SummaryStep
                 report={report}
-                outputDir={outputDir}
                 locale={locale}
                 exportNotice={exportNotice}
-                onOpenFolder={() => void openOutputDirectory(outputDir)}
+                onOpenFolder={() => void handleOpenFolder()}
                 onExport={(format) => void handleExport(format)}
                 onNewRun={() => {
                   setReport(null);

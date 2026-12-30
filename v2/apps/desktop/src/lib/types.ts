@@ -64,9 +64,14 @@ export interface FileOutcome {
   error: string | null;
 }
 
+export type ExportNotice =
+  | { kind: "ok" }
+  | { kind: "error"; message: string; action?: "open" };
+
 export interface ProcessingReport {
   totalMedia: number;
   skippedNonMedia: number;
+  alreadyDone: number;
   matched: number;
   unmatched: number;
   duplicates: number;

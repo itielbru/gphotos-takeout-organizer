@@ -11,11 +11,13 @@ use gphotos_core::{
 };
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
+use tauri_plugin_opener::OpenerExt;
 
 #[derive(Default)]
 struct RunState {
     active_cancel: Mutex<Option<Arc<AtomicBool>>>,
     last_report: Mutex<Option<ProcessingReport>>,
+    last_output: Mutex<Option<String>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -150,6 +152,7 @@ async fn start_processing(
         *active = Some(Arc::clone(&cancel));
     }
 
+    let output_directory = options.output_directory.clone();
     let cancel_for_task = Arc::clone(&cancel);
     let app_for_task = app.clone();
     let join_result = tauri::async_runtime::spawn_blocking(move || {
@@ -197,6 +200,9 @@ async fn start_processing(
         if let Ok(mut last) = state.last_report.lock() {
             *last = Some(report.clone());
         }
+        if let Ok(mut last) = state.last_output.lock() {
+            *last = Some(output_directory);
+        }
     }
 
     run_result
@@ -211,6 +217,23 @@ fn cancel_processing(state: State<'_, RunState>) -> bool {
         }
     }
     false
+}
+
+/// Opens the destination of the last run. The webview cannot name a path itself.
+#[tauri::command]
+fn open_output_folder(app: AppHandle, state: State<'_, RunState>) -> Result<(), String> {
+    let dir = state
+        .last_output
+        .lock()
+        .map_err(|_| "internal state lock error".to_string())?
+        .clone()
+        .ok_or_else(|| "no completed run yet".to_string())?;
+    if !Path::new(&dir).is_dir() {
+        return Err(format!("folder not found: {dir}"));
+    }
+    app.opener()
+        .open_path(dir, None::<&str>)
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -242,6 +265,7 @@ pub fn run() {
             expand_inputs,
             start_processing,
             cancel_processing,
+            open_output_folder,
             export_report
         ])
         .run(tauri::generate_context!())

@@ -35,7 +35,7 @@
     "dropActive": "שחרר כדי להוסיף קבצים",
     "dropSubtitle": "תיקיות נסרקות אוטומטית כדי לאתר את כל קובצי ה-ZIP שבפנים.",
     "chooseZips": "בחר קובצי ZIP",
-    "chooseFolder": "בחר תיקייה",
+    "chooseFolder": "הוסף תיקייה",
     "selectedHeading": "קובצי ארכיון שנבחרו ({{count}})",
     "clearAll": "נקה הכול",
     "removeFile": "הסר את {{name}}",
@@ -135,7 +135,8 @@
     "cancel": "בטל הרצה",
     "cancelling": "מבטל בבטחה...",
     "errorTitle": "העיבוד נעצר עקב שגיאה",
-    "backToOptions": "חזרה לאפשרויות"
+    "backToOptions": "חזרה לאפשרויות",
+    "errorsCount_one": "שגיאה אחת"
   },
   "summary": {
     "title": "הארגון הושלם בהצלחה",
@@ -143,9 +144,9 @@
     "titleCancelled": "ההרצה בוטלה",
     "titleWithErrors": "הארגון הסתיים, אבל היו שגיאות",
     "description": "הספרייה שלך מוכנה ומסודרת בתיקיית היעד.",
-    "descriptionDryRun": "לא נכתבו קבצים בפועל. אפשר לעבור על התוצאות המתוכננות למטה.",
+    "descriptionDryRun": "לא נכתבו קבצים. כפילויות ותאריכי מצלמה נבדקים רק בהרצה אמיתית.",
     "descriptionCancelled": "התהליך נעצר בבטחה. הקבצים שכבר עובדו מופיעים למטה.",
-    "descriptionWithErrors": "חלק מהקבצים לא אורגנו. אפשר לראות אילו בעזרת הסינון ״שגיאות״ למטה.",
+    "descriptionWithErrors": "בחלק מהקבצים היו שגיאות. אפשר לראות אותם בעזרת הסינון ״שגיאות״ למטה.",
     "openFolder": "פתח תיקייה",
     "exportCsv": "ייצוא CSV",
     "exportJson": "ייצוא JSON",
@@ -168,14 +169,15 @@
       "Json": "Google JSON",
       "Exif": "EXIF בקובץ",
       "Filename": "שם הקובץ",
-      "Modified": "תאריך שינוי בארכיון"
+      "AlbumFolder": "שם תיקיית האלבום",
+      "FileModified": "תאריך שינוי בארכיון"
     },
     "filters": {
       "all": "הכול ({{count}})",
       "ok": "אורגנו ({{count}})",
       "duplicate": "כפילויות ({{count}})",
       "error": "שגיאות ({{count}})",
-      "unmatched": "ללא תאריך צמוד ({{count}})"
+      "unmatched": "ללא קובץ JSON\u200f ({{count}})"
     },
     "columns": {
       "file": "קובץ",
@@ -187,8 +189,14 @@
       "organized": "אורגן",
       "planned": "מתוכנן",
       "duplicate": "כפילות",
-      "error": "שגיאה"
+      "error": "שגיאה",
+      "partial": "מטא-דאטה נכשל"
     },
-    "emptyResults": "לא נמצאו קבצים התואמים לחיפוש או לסינון."
+    "emptyResults": "לא נמצאו קבצים התואמים לחיפוש או לסינון.",
+    "titleNothingNew": "אין קבצים חדשים לארגן",
+    "descriptionNothingNew": "כל הקבצים כבר אורגנו לתיקייה הזו בהרצה קודמת.",
+    "alreadyDone_one": "קובץ אחד דולג כי הרצה קודמת כבר ארגנה אותו לתיקייה הזו. כדי לארגן מחדש, בחר תיקייה ריקה.",
+    "alreadyDone_other": "{{count}} קבצים דולגו כי הרצה קודמת כבר ארגנה אותם לתיקייה הזו. כדי לארגן מחדש, בחר תיקייה ריקה.",
+    "openError": "לא ניתן לפתוח את התיקייה: {{message}}"
   }
 }

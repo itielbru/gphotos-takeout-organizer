@@ -2,7 +2,6 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { openPath } from "@tauri-apps/plugin-opener";
 import type {
   AppInfo,
   ExpandedInputsResult,
@@ -172,9 +171,9 @@ export async function cancelProcessing(): Promise<void> {
   browserPreviewCancelled = true;
 }
 
-export async function openOutputDirectory(directory: string): Promise<void> {
+export async function openOutputDirectory(): Promise<void> {
   if (runningInDesktop()) {
-    await openPath(directory);
+    await invoke("open_output_folder");
   }
 }
 
@@ -311,6 +310,7 @@ function buildPreviewReport(
   return {
     totalMedia: outcomes.length,
     skippedNonMedia: 2,
+    alreadyDone: 0,
     matched: outcomes.filter((o) => o.matched).length,
     unmatched: outcomes.filter((o) => !o.matched).length,
     duplicates: outcomes.filter((o) => o.isDuplicate).length,

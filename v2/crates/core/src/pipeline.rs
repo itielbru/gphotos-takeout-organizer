@@ -292,13 +292,20 @@ impl ProcessingPipeline {
         }
 
         let output_root = PathBuf::from(&options.output_directory);
-        let journal = ResumeJournal::open(&output_root)?;
+        // A preview reads no journal and leaves nothing behind in the destination.
+        let journal = if options.dry_run {
+            None
+        } else {
+            Some(ResumeJournal::open(&output_root)?)
+        };
         let tz = TimezoneResolver::new(options.fallback_time_zone.as_deref());
         let dedup = HashDeduplicator::new();
         let album_manifest = AlbumManifestCollector::new();
         let counters = Counters::new();
         let outcomes: Mutex<Vec<FileOutcome>> = Mutex::new(Vec::with_capacity(media.len()));
         let error_messages: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+        let already_done = AtomicUsize::new(0);
 
         let exif_pool = start_exif_pool_or_none(options, &counters, &error_messages);
 
@@ -307,7 +314,18 @@ impl ProcessingPipeline {
                 return;
             }
             let key = m.media.entry_key();
-            if !options.dry_run && journal.is_done(&key) {
+            if journal.as_ref().is_some_and(|j| j.is_done(&key)) {
+                already_done.fetch_add(1, Ordering::Relaxed);
+                let done = counters.processed.fetch_add(1, Ordering::Relaxed) + 1;
+                emit_progress(
+                    progress,
+                    "Processing",
+                    media.len(),
+                    done,
+                    Some(m.media.file_name().to_string()),
+                    counters.errors.load(Ordering::Relaxed),
+                    &clock,
+                );
                 return;
             }
 
@@ -334,7 +352,7 @@ impl ProcessingPipeline {
                         if let Ok(mut msgs) = error_messages.lock() {
                             msgs.push(format!("{}: {err}", m.media.file_name()));
                         }
-                    } else if !options.dry_run {
+                    } else if let Some(journal) = journal.as_ref() {
                         let _ = journal.mark_done(&key);
                     }
                     out
@@ -419,6 +437,7 @@ impl ProcessingPipeline {
         Ok(ProcessingReport {
             total_media: media.len(),
             skipped_non_media,
+            already_done: already_done.into_inner(),
             matched: counters.matched.load(Ordering::Relaxed),
             unmatched: counters.unmatched.load(Ordering::Relaxed),
             duplicates: counters.duplicates.load(Ordering::Relaxed),
@@ -486,14 +505,15 @@ fn log_end(log: &RunLog, result: &Result<ProcessingReport, PipelineError>) {
                 log.error(message);
             }
             log.info(&format!(
-                "done total={} matched={} unmatched={} duplicates={} metadata_written={} errors={} cancelled={}",
+                "done total={} matched={} unmatched={} duplicates={} metadata_written={} errors={} cancelled={} already_done={}",
                 report.total_media,
                 report.matched,
                 report.unmatched,
                 report.duplicates,
                 report.metadata_written,
                 report.errors,
-                report.cancelled
+                report.cancelled,
+                report.already_done
             ));
         }
         Err(err) => log.error(&format!("run failed: {err}")),
