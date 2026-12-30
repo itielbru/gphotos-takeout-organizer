@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
-use chrono::{NaiveDate, NaiveDateTime, Offset, TimeZone, Utc};
+use chrono::{DateTime, NaiveDate, NaiveDateTime, Offset, TimeZone, Utc};
 use chrono_tz::Tz;
 use tzf_rs::DefaultFinder;
 
@@ -306,6 +306,15 @@ impl TimezoneResolver {
         self.fallback
     }
 
+    /// The instant a wall-clock time in the fallback zone stands for. A time the
+    /// zone skips or has no zone at all is taken as UTC.
+    #[must_use]
+    pub fn local_to_utc(&self, local: NaiveDateTime) -> DateTime<Utc> {
+        self.fallback
+            .and_then(|tz| tz.from_local_datetime(&local).earliest())
+            .map_or_else(|| Utc.from_utc_datetime(&local), |t| t.with_timezone(&Utc))
+    }
+
     /// Converts a UTC `NaiveDateTime` into local wall-clock `NaiveDateTime`.
     #[must_use]
     pub fn resolve_local(
@@ -348,7 +357,6 @@ pub fn format_offset_seconds(offset_secs: i32) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::DateTime;
 
     #[test]
     fn resolves_dst_month_boundaries_in_jerusalem() {

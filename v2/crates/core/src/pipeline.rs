@@ -461,8 +461,19 @@ impl ProcessingPipeline {
         }
 
         if let Some(pool) = exif_pool {
-            let exif_errors = pool.drain_errors();
-            if !exif_errors.trim().is_empty() {
+            // A file that was written with a warning is not a failed file.
+            let diagnostics = pool.drain_errors();
+            let (warnings, errors): (Vec<&str>, Vec<&str>) = diagnostics
+                .lines()
+                .filter(|line| !line.trim().is_empty())
+                .partition(|line| line.starts_with("Warning"));
+            if let Some(log) = log {
+                for warning in warnings {
+                    log.info(&format!("exiftool {warning}"));
+                }
+            }
+            let exif_errors = errors.join("\n");
+            if !exif_errors.is_empty() {
                 counters.errors.fetch_add(1, Ordering::Relaxed);
                 if let Ok(mut msgs) = error_messages.lock() {
                     msgs.push(format!("ExifTool reported issues:\n{}", exif_errors.trim()));
@@ -693,6 +704,7 @@ fn process_one(
                     exif_pool,
                     counters,
                 );
+                set_capture_time(&final_dest, local_date, utc_date, tz);
                 if let Claim::Owner(owned) = claim {
                     owned.publish(final_dest.clone());
                 }
@@ -723,6 +735,7 @@ fn process_one(
         exif_pool,
         counters,
     );
+    set_capture_time(&final_dest, local_date, utc_date, tz);
     if is_album_copy {
         materialize_album_entry(
             options,
@@ -763,6 +776,22 @@ fn tag_file(
         Err(err) => {
             outcome.error = Some(err.to_string());
         }
+    }
+}
+
+/// Sets the modified time to the capture time, after ExifTool has rewritten the
+/// file. Best effort: a file system that refuses must not fail the file.
+fn set_capture_time(
+    path: &Path,
+    local_date: Option<NaiveDateTime>,
+    utc_date: Option<DateTime<Utc>>,
+    tz: &TimezoneResolver,
+) {
+    let Some(taken) = utc_date.or_else(|| local_date.map(|local| tz.local_to_utc(local))) else {
+        return;
+    };
+    if let Ok(file) = fs::File::options().write(true).open(path) {
+        let _ = file.set_modified(taken.into());
     }
 }
 
