@@ -147,8 +147,7 @@ fn all_shared_golden_parity_cases_pass() {
 
     for case_dir in &case_dirs {
         let case_id = case_dir.file_name().unwrap().to_string_lossy().into_owned();
-        let expected_raw =
-            fs::read_to_string(expected_path(&case_dir)).expect("read expected.json");
+        let expected_raw = fs::read_to_string(expected_path(case_dir)).expect("read expected.json");
         let expected: ExpectedCase =
             serde_json::from_str(&expected_raw).expect("parse expected.json");
         assert_eq!(expected.schema_version, 1, "case {case_id}");
