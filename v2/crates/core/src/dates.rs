@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
-use chrono::{DateTime, NaiveDate, NaiveDateTime, Offset, TimeZone, Utc};
+use chrono::{NaiveDate, NaiveDateTime, Offset, TimeZone, Utc};
 use chrono_tz::Tz;
 use tzf_rs::DefaultFinder;
 
@@ -14,7 +14,6 @@ pub enum DateSource {
     Exif,
     Filename,
     AlbumFolder,
-    FileModified,
     None,
 }
 
@@ -26,7 +25,6 @@ impl DateSource {
             Self::Exif => Some("Exif"),
             Self::Filename => Some("Filename"),
             Self::AlbumFolder => Some("AlbumFolder"),
-            Self::FileModified => Some("FileModified"),
             Self::None => None,
         }
     }
@@ -60,15 +58,17 @@ impl ResolvedDate {
     }
 }
 
-/// Resolves capture time following the 5-tier priority hierarchy:
-/// JSON -> EXIF -> Filename -> Album folder year -> ZIP entry modified time.
+/// Resolves capture time following the 4-tier priority hierarchy:
+/// JSON -> EXIF -> Filename -> Album folder year.
+///
+/// The ZIP entry's modified time is not a tier: Takeout stamps it with the time
+/// of the export.
 #[must_use]
 pub fn resolve_date(
     file_name: &str,
     json: Option<&TakeoutJson>,
     exif: Option<ExifDate>,
     folder: Option<&str>,
-    file_modified_utc: Option<DateTime<Utc>>,
 ) -> ResolvedDate {
     if let Some(utc) = json.and_then(TakeoutJson::captured_utc) {
         return ResolvedDate {
@@ -99,14 +99,6 @@ pub fn resolve_date(
             value: Some(dt),
             source: DateSource::AlbumFolder,
             is_utc: false,
-        };
-    }
-
-    if let Some(mtime) = file_modified_utc {
-        return ResolvedDate {
-            value: Some(mtime.naive_utc()),
-            source: DateSource::FileModified,
-            is_utc: true,
         };
     }
 
@@ -356,6 +348,7 @@ pub fn format_offset_seconds(offset_secs: i32) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use chrono::DateTime;
 
     #[test]
     fn resolves_dst_month_boundaries_in_jerusalem() {

@@ -244,3 +244,97 @@ fn video_create_date_is_stored_as_the_utc_capture_time() {
     );
     let _ = fs::remove_dir_all(&root);
 }
+
+/// Samsung phones append a trailer after the last MP4 box, which ExifTool
+/// refuses to write around.
+#[test]
+fn a_video_with_a_trailer_is_tagged_and_keeps_the_trailer() {
+    let Some(exiftool) = resolve_test_exiftool() else {
+        return;
+    };
+    let root = std::env::temp_dir().join(format!("gphotos-v2-trailer-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(&root).unwrap();
+    let mut trailer = b"SEFHk\0\0\0\x06\0\0\0".to_vec();
+    trailer.extend_from_slice(&[1; 80]);
+    trailer.extend_from_slice(b"\x18\0\0\0SEFT");
+    let mut video = minimal_mp4();
+    video.extend_from_slice(b"\0\0\0\x10mdat12345678");
+    video.extend_from_slice(&trailer);
+    let zip_path = root.join("takeout.zip");
+    create_zip(
+        &zip_path,
+        &[("Takeout/Google Photos/Misc/VID_20230815_142536.mp4", &video)],
+    );
+
+    let report = ProcessingPipeline::run(
+        &ProcessingOptions {
+            input_zips: vec![zip_path.to_string_lossy().into_owned()],
+            output_directory: root.join("out").to_string_lossy().into_owned(),
+            exiftool_path: Some(exiftool),
+            write_metadata: true,
+            ..ProcessingOptions::default()
+        },
+        None,
+        None,
+    )
+    .unwrap();
+
+    assert_eq!(report.errors, 0, "{:?}", report.error_messages);
+    assert_eq!(report.metadata_written, 1);
+    let dir = root.join("out/ALL_PHOTOS/2023/2023-08");
+    let written = fs::read(dir.join("VID_20230815_142536.mp4")).unwrap();
+    assert!(written.ends_with(&trailer), "trailer lost");
+    assert_ne!(written, video, "date not written");
+    assert_eq!(fs::read_dir(dir).unwrap().count(), 1, "temp file left");
+    let _ = fs::remove_dir_all(root);
+}
+
+/// A date read from the file itself is already in it. Rewriting the file only
+/// risks it: some cameras write EXIF that ExifTool cannot rewrite.
+#[test]
+fn a_photo_dated_by_its_own_exif_and_without_a_sidecar_is_left_untouched() {
+    let Some(exiftool) = resolve_test_exiftool() else {
+        return;
+    };
+    let root = std::env::temp_dir().join(format!("gphotos-v2-own-exif-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(&root).unwrap();
+    let photo_path = root.join("scan.jpg");
+    fs::write(&photo_path, minimal_valid_jpeg()).unwrap();
+    let status = Command::new(&exiftool)
+        .args([
+            "-overwrite_original",
+            "-EXIF:DateTimeOriginal=2019:05:04 10:11:12",
+        ])
+        .arg(&photo_path)
+        .stdout(Stdio::null())
+        .status()
+        .unwrap();
+    assert!(status.success());
+    let photo = fs::read(&photo_path).unwrap();
+    let zip_path = root.join("takeout.zip");
+    create_zip(
+        &zip_path,
+        &[("Takeout/Google Photos/Misc/scan.jpg", &photo)],
+    );
+
+    let report = ProcessingPipeline::run(
+        &ProcessingOptions {
+            input_zips: vec![zip_path.to_string_lossy().into_owned()],
+            output_directory: root.join("out").to_string_lossy().into_owned(),
+            exiftool_path: Some(exiftool),
+            write_metadata: true,
+            ..ProcessingOptions::default()
+        },
+        None,
+        None,
+    )
+    .unwrap();
+
+    assert_eq!(report.errors, 0, "{:?}", report.error_messages);
+    assert_eq!(report.metadata_written, 0);
+    let written = fs::read(root.join("out/ALL_PHOTOS/2019/2019-05/scan.jpg")).unwrap();
+    assert_eq!(written, photo);
+    let _ = fs::remove_dir_all(root);
+}

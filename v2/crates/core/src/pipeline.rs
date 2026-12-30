@@ -39,6 +39,8 @@ pub enum PipelineError {
     Archive(#[from] ArchiveError),
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),
+    #[error("internal error while processing this file: {0}")]
+    Internal(String),
 }
 
 /// Live progress snapshot emitted during processing.
@@ -166,9 +168,32 @@ struct HashDeduplicator {
     cv: Condvar,
 }
 
-enum Claim {
-    Owner,
+enum Claim<'a> {
+    Owner(OwnedHash<'a>),
     Duplicate(Option<PathBuf>),
+}
+
+/// The right to publish one content hash. Dropping it without publishing, on an
+/// error or a panic, hands the hash to the next copy instead of leaving it waiting.
+struct OwnedHash<'a> {
+    dedup: &'a HashDeduplicator,
+    hash: String,
+    published: bool,
+}
+
+impl OwnedHash<'_> {
+    fn publish(mut self, canonical: PathBuf) {
+        self.dedup.publish(&self.hash, canonical);
+        self.published = true;
+    }
+}
+
+impl Drop for OwnedHash<'_> {
+    fn drop(&mut self) {
+        if !self.published {
+            self.dedup.fail(&self.hash);
+        }
+    }
 }
 
 impl HashDeduplicator {
@@ -179,25 +204,33 @@ impl HashDeduplicator {
         }
     }
 
-    fn claim_or_wait(&self, hash: &str) -> Claim {
+    fn claim_or_wait(&self, hash: &str) -> Claim<'_> {
         let mut guard = self.state.lock().expect("dedup lock poisoned");
         loop {
             match guard.get(hash) {
                 None => {
                     guard.insert(hash.to_string(), DedupState::InProgress);
-                    return Claim::Owner;
+                    return Claim::Owner(self.owned(hash));
                 }
                 Some(DedupState::Published(path)) => {
                     return Claim::Duplicate(Some(path.clone()));
                 }
                 Some(DedupState::Failed) => {
                     guard.insert(hash.to_string(), DedupState::InProgress);
-                    return Claim::Owner;
+                    return Claim::Owner(self.owned(hash));
                 }
                 Some(DedupState::InProgress) => {
                     guard = self.cv.wait(guard).expect("dedup condvar poisoned");
                 }
             }
+        }
+    }
+
+    fn owned(&self, hash: &str) -> OwnedHash<'_> {
+        OwnedHash {
+            dedup: self,
+            hash: hash.to_string(),
+            published: false,
         }
     }
 
@@ -335,17 +368,20 @@ impl ProcessingPipeline {
                 counters.unmatched.fetch_add(1, Ordering::Relaxed);
             }
 
-            let outcome = match process_one(
-                m,
-                options,
-                &output_root,
-                &reader,
-                &tz,
-                &dedup,
-                &album_manifest,
-                exif_pool.as_ref(),
-                &counters,
-            ) {
+            // A panic on one unusual file must not end the whole run.
+            let outcome = match contain_panic(|| {
+                process_one(
+                    m,
+                    options,
+                    &output_root,
+                    &reader,
+                    &tz,
+                    &dedup,
+                    &album_manifest,
+                    exif_pool.as_ref(),
+                    &counters,
+                )
+            }) {
                 Ok(out) => {
                     if let Some(ref err) = out.error {
                         counters.errors.fetch_add(1, Ordering::Relaxed);
@@ -573,13 +609,7 @@ fn process_one(
         None => None,
     };
 
-    let mut resolved = resolve_date(
-        file_name,
-        json.as_ref(),
-        None,
-        Some(&folder),
-        media.last_write_utc,
-    );
+    let mut resolved = resolve_date(file_name, json.as_ref(), None, Some(&folder));
     let (mut local_date, mut utc_date, mut offset) = compute_times(resolved, json.as_ref(), tz);
 
     let is_special = classify_special_folder(&folder) != SpecialFolder::None;
@@ -618,19 +648,17 @@ fn process_one(
 
     if options.use_exif_fallback && resolved.source != DateSource::Json {
         if let Some(exif_date) = try_read_exif_date(&temp_path) {
-            resolved = resolve_date(
-                file_name,
-                json.as_ref(),
-                Some(exif_date),
-                Some(&folder),
-                media.last_write_utc,
-            );
+            resolved = resolve_date(file_name, json.as_ref(), Some(exif_date), Some(&folder));
             (local_date, utc_date, offset) = compute_times(resolved, json.as_ref(), tz);
             dest = build_destination_path(output_root, options.output_structure, media, local_date);
             outcome.date_source = resolved.source.as_str().map(str::to_string);
             outcome.destination_path = Some(dest.to_string_lossy().into_owned());
         }
     }
+
+    // A date read from the file itself is already in it. With no sidecar there is
+    // nothing to add, and rewriting only risks the file.
+    let exif_pool = exif_pool.filter(|_| json.is_some() || resolved.source != DateSource::Exif);
 
     if options.duplicate_handling == DuplicateHandling::KeepBest {
         match dedup.claim_or_wait(&extract.content_hash) {
@@ -651,39 +679,36 @@ fn process_one(
                 outcome.destination_path = Some(canonical.to_string_lossy().into_owned());
                 return Ok(outcome);
             }
-            Claim::Duplicate(None) | Claim::Owner => match move_unique(&temp_path, &dest) {
-                Ok(final_dest) => {
-                    // Tag BEFORE publishing the owner path so album copies/hardlinks
-                    // always receive the tagged bytes (v1.3.3 #32 guarantee).
-                    tag_file(
-                        &mut outcome,
+            claim => {
+                let final_dest = move_unique(&temp_path, &dest)?;
+                // Tag BEFORE publishing the owner path so album copies/hardlinks
+                // always receive the tagged bytes (v1.3.3 #32 guarantee).
+                tag_file(
+                    &mut outcome,
+                    &final_dest,
+                    json.as_ref(),
+                    local_date,
+                    utc_date,
+                    offset.as_deref(),
+                    exif_pool,
+                    counters,
+                );
+                if let Claim::Owner(owned) = claim {
+                    owned.publish(final_dest.clone());
+                }
+                if is_album_copy {
+                    materialize_album_entry(
+                        options,
+                        output_root,
+                        album_manifest,
+                        &folder,
+                        file_name,
                         &final_dest,
-                        json.as_ref(),
-                        local_date,
-                        utc_date,
-                        offset.as_deref(),
-                        exif_pool,
-                        counters,
-                    );
-                    dedup.publish(&extract.content_hash, final_dest.clone());
-                    if is_album_copy {
-                        materialize_album_entry(
-                            options,
-                            output_root,
-                            album_manifest,
-                            &folder,
-                            file_name,
-                            &final_dest,
-                        )?;
-                    }
-                    outcome.destination_path = Some(final_dest.to_string_lossy().into_owned());
-                    return Ok(outcome);
+                    )?;
                 }
-                Err(err) => {
-                    dedup.fail(&extract.content_hash);
-                    return Err(PipelineError::Io(err));
-                }
-            },
+                outcome.destination_path = Some(final_dest.to_string_lossy().into_owned());
+                return Ok(outcome);
+            }
         }
     }
 
@@ -812,6 +837,17 @@ fn materialize_album_entry(
     Ok(())
 }
 
+fn contain_panic<T>(work: impl FnOnce() -> Result<T, PipelineError>) -> Result<T, PipelineError> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).unwrap_or_else(|payload| {
+        let reason = payload
+            .downcast_ref::<&str>()
+            .map(ToString::to_string)
+            .or_else(|| payload.downcast_ref::<String>().cloned())
+            .unwrap_or_else(|| "unknown cause".to_string());
+        Err(PipelineError::Internal(reason))
+    })
+}
+
 fn stable_token(key: &str) -> String {
     let digest = Sha256::digest(key.as_bytes());
     hex_upper(&digest[..4])
@@ -855,5 +891,31 @@ impl Drop for TempCleanup<'_> {
         if self.0.exists() {
             let _ = fs::remove_file(self.0);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_panic_in_one_file_becomes_that_files_error() {
+        let result: Result<(), PipelineError> = contain_panic(|| panic!("byte index 12"));
+        assert!(result.unwrap_err().to_string().contains("byte index 12"));
+    }
+
+    #[test]
+    fn a_claim_dropped_without_publishing_does_not_block_the_next_copy() {
+        let dedup = HashDeduplicator::new();
+        let panicked = contain_panic(|| {
+            let Claim::Owner(_claim) = dedup.claim_or_wait("hash") else {
+                panic!("first claim must own");
+            };
+            panic!("while owning");
+            #[allow(unreachable_code)]
+            Ok(())
+        });
+        assert!(panicked.is_err());
+        assert!(matches!(dedup.claim_or_wait("hash"), Claim::Owner(_)));
     }
 }
